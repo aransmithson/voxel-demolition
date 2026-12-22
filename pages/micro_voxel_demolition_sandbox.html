@@ -149,9 +149,9 @@
       <div class="flex flex-col gap-1">
         <div class="flex justify-between text-[11px]">
           <span class="text-slate-300">Artillery Charge</span>
-          <span id="lbl-power" class="mono text-sky-300">42 m/s</span>
+          <span id="lbl-power" class="mono text-sky-300">48 m/s</span>
         </div>
-        <input id="rng-power" type="range" min="20" max="90" step="1" value="42" class="w-full" />
+        <input id="rng-power" type="range" min="20" max="105" step="1" value="48" class="w-full" />
       </div>
 
       <div class="flex flex-col gap-1">
@@ -188,7 +188,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-sm font-extrabold tracking-wide text-violet-300 uppercase">Import Real Neighborhood (OpenStreetMap)</h2>
-          <p class="text-[11px] text-slate-300 mt-0.5">Fetches real building footprints, heights, roads &amp; trees (~115m × 140m) at ultra-fine micro-voxel scale.</p>
+          <p class="text-[11px] text-slate-300 mt-0.5">Fetches real building footprints, heights &amp; roads (~250m × 250m) via Overture Maps at ultra-fine micro-voxel scale.</p>
         </div>
         <button id="btn-osm-close" class="text-slate-400 hover:text-white text-lg leading-none px-2 py-1 cursor-pointer">&times;</button>
       </div>
@@ -279,10 +279,10 @@
     // =========================================================================
     const VOXEL_SIZE = 0.09;
     const HALF_VOXEL = VOXEL_SIZE * 0.5;
-    const WX = 320, WY = 144, WZ = 384;
+    const WX = 640, WY = 144, WZ = 640;
     const CH = 16;
+    const CH_VOL = CH * CH * CH;
     const NCX = WX / CH, NCY = WY / CH, NCZ = WZ / CH;
-    const MAX_CELLS = WX * WY * WZ;
     const ORIGIN_X = -(WX * VOXEL_SIZE) * 0.5;
     const ORIGIN_Y = 0;
     const ORIGIN_Z = -(WZ * VOXEL_SIZE) * 0.5;
@@ -336,44 +336,70 @@
     };
 
     const WEAPONS = [
-      { id: 0, type: 'rocket',    name: 'Bazooka',        hint: 'HE Bazooka — Fast direct-fire shoulder rocket', speed: 40, gravity: 3.5,  radius: 1.15, pen: 0,   cluster: false, recoil: 1.0,  shake: 0.22, reload: 0.28, color: 0xff8c24 },
+      { id: 0, type: 'rocket',    name: 'Bazooka',        hint: 'HE Bazooka — Fast direct-fire shoulder rocket', speed: 44, gravity: 3.5,  radius: 1.25, pen: 0,   cluster: false, recoil: 1.0,  shake: 0.22, reload: 0.28, color: 0xff8c24 },
       { id: 1, type: 'shotgun',   name: 'Shotgun',        hint: 'Breacher Shotgun — 12-pellet spread that shatters glass windows & chips walls', speed: 0,  gravity: 0,    radius: 0,    pen: 0,   cluster: false, recoil: 1.25, shake: 0.14, reload: 0.34, color: 0xfde047 },
-      { id: 2, type: 'artillery', name: 'Artillery',      hint: 'Artillery Howitzer — Manual elevation + live arc · Scroll or [ / ] to adjust charge', speed: 34, gravity: 18.0, radius: 1.95, pen: 0,   cluster: false, recoil: 1.60, shake: 0.42, reload: 0.65, color: 0xf97316 },
-      { id: 3, type: 'guided',    name: 'Guided Missile', hint: 'Laser-Guided Missile — Steers manually toward your crosshair while in flight!', speed: 24, gravity: 0.0,  radius: 1.55, pen: 0,   cluster: false, recoil: 1.15, shake: 0.32, reload: 0.60, color: 0x38bdf8 },
-      { id: 4, type: 'artillery', name: 'Cluster Missile',hint: 'Long-Range Cluster — Arcing shell that splits into 8 bomblets over the town', speed: 34, gravity: 18.0, radius: 0.95, pen: 0,   cluster: true,  recoil: 1.35, shake: 0.26, reload: 0.70, color: 0xf43f5e },
-      { id: 5, type: 'rocket',    name: 'Bunker Buster',  hint: 'Bunker Buster — Drills through outer walls before detonating inside rooms', speed: 54, gravity: 1.5,  radius: 1.25, pen: 6.0, cluster: false, recoil: 1.15, shake: 0.26, reload: 0.38, color: 0x60a5fa },
-      { id: 6, type: 'c4',        name: 'Sticky C4',      hint: 'Sticky C4 — Plant up close, then press [F] to detonate from a distance', speed: 0,  gravity: 0,    radius: 1.75, pen: 0,   cluster: false, recoil: 0.30, shake: 0.36, reload: 0.22, color: 0xef4444 },
-      { id: 7, type: 'artillery', name: 'Heavy Siege',    hint: 'Heavy Siege Mortar — Massive long-range warhead that levels whole blocks', speed: 32, gravity: 18.0, radius: 2.55, pen: 0,   cluster: false, recoil: 1.85, shake: 0.52, reload: 0.85, color: 0xfacc15 },
-      { id: 2, type: 'artillery', name: 'Artillery',      hint: 'Artillery Howitzer — Manual elevation + live arc · Scroll or [ / ] to adjust charge', speed: 42, gravity: 18.0, radius: 2.15, pen: 0,   cluster: false, recoil: 1.60, shake: 0.42, reload: 0.65, color: 0xf97316 },
-      { id: 3, type: 'guided',    name: 'Guided Missile', hint: 'Laser-Guided Missile — Steers manually toward your crosshair while in flight!', speed: 28, gravity: 0.0,  radius: 1.65, pen: 0,   cluster: false, recoil: 1.15, shake: 0.32, reload: 0.60, color: 0x38bdf8 },
-      { id: 4, type: 'artillery', name: 'Cluster Missile',hint: 'Long-Range Cluster — Arcing shell that splits into 8 bomblets over the town', speed: 42, gravity: 18.0, radius: 1.05, pen: 0,   cluster: true,  recoil: 1.35, shake: 0.26, reload: 0.70, color: 0xf43f5e },
-      { id: 5, type: 'rocket',    name: 'Bunker Buster',  hint: 'Bunker Buster — Drills through outer walls before detonating inside rooms', speed: 58, gravity: 1.5,  radius: 1.35, pen: 6.0, cluster: false, recoil: 1.15, shake: 0.26, reload: 0.38, color: 0x60a5fa },
-      { id: 6, type: 'c4',        name: 'Sticky C4',      hint: 'Sticky C4 — Plant up close, then press [F] to detonate from a distance', speed: 0,  gravity: 0,    radius: 1.85, pen: 0,   cluster: false, recoil: 0.30, shake: 0.36, reload: 0.22, color: 0xef4444 },
-      { id: 7, type: 'artillery', name: 'Heavy Siege',    hint: 'Heavy Siege Mortar — Massive long-range warhead that levels whole blocks', speed: 40, gravity: 18.0, radius: 2.75, pen: 0,   cluster: false, recoil: 1.85, shake: 0.52, reload: 0.85, color: 0xfacc15 },
+      { id: 2, type: 'artillery', name: 'Artillery',      hint: 'Artillery Howitzer — Manual elevation + live arc · Scroll or [ / ] to adjust charge', speed: 48, gravity: 18.0, radius: 2.25, pen: 0,   cluster: false, recoil: 1.60, shake: 0.42, reload: 0.65, color: 0xf97316 },
+      { id: 3, type: 'guided',    name: 'Guided Missile', hint: 'Laser-Guided Missile — Steers manually toward your crosshair while in flight!', speed: 32, gravity: 0.0,  radius: 1.75, pen: 0,   cluster: false, recoil: 1.15, shake: 0.32, reload: 0.60, color: 0x38bdf8 },
+      { id: 4, type: 'artillery', name: 'Cluster Missile',hint: 'Long-Range Cluster — Arcing shell that splits into 8 bomblets over the town', speed: 48, gravity: 18.0, radius: 1.15, pen: 0,   cluster: true,  recoil: 1.35, shake: 0.26, reload: 0.70, color: 0xf43f5e },
+      { id: 5, type: 'rocket',    name: 'Bunker Buster',  hint: 'Bunker Buster — Drills through outer walls before detonating inside rooms', speed: 60, gravity: 1.5,  radius: 1.45, pen: 6.5, cluster: false, recoil: 1.15, shake: 0.26, reload: 0.38, color: 0x60a5fa },
+      { id: 6, type: 'c4',        name: 'Sticky C4',      hint: 'Sticky C4 — Plant up close, then press [F] to detonate from a distance', speed: 0,  gravity: 0,    radius: 1.95, pen: 0,   cluster: false, recoil: 0.30, shake: 0.36, reload: 0.22, color: 0xef4444 },
+      { id: 7, type: 'artillery', name: 'Heavy Siege',    hint: 'Heavy Siege Mortar — Massive long-range warhead that levels whole blocks', speed: 46, gravity: 18.0, radius: 2.95, pen: 0,   cluster: false, recoil: 1.85, shake: 0.52, reload: 0.85, color: 0xfacc15 },
     ];
 
-    const grid = new Uint8Array(MAX_CELLS);
-    const colorVar = new Uint8Array(MAX_CELLS);
-    const scorch = new Uint8Array(MAX_CELLS);
-    const barrelArmed = new Uint8Array(MAX_CELLS);
-    const bfsVisited = new Uint8Array(MAX_CELLS);
-    const bfsQueue = new Int32Array(MAX_CELLS);
+    // Sparse 16^3 chunk storage — only allocates chunks that actually contain voxels!
+    const chunkStore = new Map();
     const dirtyChunks = new Set();
+    let collapseBox = null; // { minX, maxX, minZ, maxZ } for fast local BFS collapse
 
     let initialVoxels = 1;
     let currentVoxels = 0;
     let collapseDirty = false;
     let shotsFired = 0;
     let gravityVal = -26.0;
-    let artilleryPower = 42;
+    let artilleryPower = 48;
     let currentSeed = 1337;
     let currentPlaceLabel = null;
     let lastOsmCache = null;
     let atArtilleryRange = true;
 
-    function cellIndex(x, y, z) { return x + z * WX + y * WX * WZ; }
     function inBounds(x, y, z) { return x >= 0 && x < WX && y >= 0 && y < WY && z >= 0 && z < WZ; }
-    function getVoxel(x, y, z) { return inBounds(x, y, z) ? grid[cellIndex(x, y, z)] : 0; }
+    function chunkId(cx, cy, cz) { return cx + NCX * (cz + NCZ * cy); }
+    function localIdx(x, y, z) { return (x & 15) + ((z & 15) << 4) + ((y & 15) << 8); }
+
+    function getChunk(cx, cy, cz) { return chunkStore.get(cx + NCX * (cz + NCZ * cy)); }
+    function getOrCreateChunk(cx, cy, cz) {
+      const id = cx + NCX * (cz + NCZ * cy);
+      let ch = chunkStore.get(id);
+      if (!ch) {
+        ch = {
+          data: new Uint8Array(CH_VOL),
+          cvar: new Uint8Array(CH_VOL),
+          scorch: new Uint8Array(CH_VOL),
+          armed: new Uint8Array(CH_VOL),
+          count: 0,
+        };
+        chunkStore.set(id, ch);
+      }
+      return ch;
+    }
+
+    function clearWorldGrid() {
+      chunkStore.clear();
+      dirtyChunks.clear();
+      for (const m of opaqueChunks.values()) { chunkGroup.remove(m); m.geometry.dispose(); }
+      for (const m of glassChunks.values()) { chunkGroup.remove(m); m.geometry.dispose(); }
+      opaqueChunks.clear();
+      glassChunks.clear();
+      currentVoxels = 0;
+      collapseBox = null;
+      collapseDirty = false;
+    }
+
+    function getVoxel(x, y, z) {
+      if (x < 0 || x >= WX || y < 0 || y >= WY || z < 0 || z >= WZ) return 0;
+      const ch = chunkStore.get((x >> 4) + NCX * ((z >> 4) + NCZ * (y >> 4)));
+      return ch ? ch.data[(x & 15) + ((z & 15) << 4) + ((y & 15) << 8)] : 0;
+    }
 
     function hash3(x, y, z) {
       let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 2147483647);
@@ -392,42 +418,54 @@
     }
 
     function touchChunk(x, y, z) {
-      const cx = (x / CH) | 0, cy = (y / CH) | 0, cz = (z / CH) | 0;
-      const lx = x - cx * CH, ly = y - cy * CH, lz = z - cz * CH;
+      const cx = x >> 4, cy = y >> 4, cz = z >> 4;
+      const lx = x & 15, ly = y & 15, lz = z & 15;
       const xs = [cx], ys = [cy], zs = [cz];
-      if (lx === 0 && cx > 0) xs.push(cx - 1); else if (lx === CH - 1 && cx < NCX - 1) xs.push(cx + 1);
-      if (ly === 0 && cy > 0) ys.push(cy - 1); else if (ly === CH - 1 && cy < NCY - 1) ys.push(cy + 1);
-      if (lz === 0 && cz > 0) zs.push(cz - 1); else if (lz === CH - 1 && cz < NCZ - 1) zs.push(cz + 1);
+      if (lx === 0 && cx > 0) xs.push(cx - 1); else if (lx === 15 && cx < NCX - 1) xs.push(cx + 1);
+      if (ly === 0 && cy > 0) ys.push(cy - 1); else if (ly === 15 && cy < NCY - 1) ys.push(cy + 1);
+      if (lz === 0 && cz > 0) zs.push(cz - 1); else if (lz === 15 && cz < NCZ - 1) zs.push(cz + 1);
       for (const a of xs) for (const b of ys) for (const c of zs) dirtyChunks.add(a + NCX * (c + NCZ * b));
     }
 
     function markAllChunksDirty() {
-      for (let i = 0; i < NCX * NCY * NCZ; i++) dirtyChunks.add(i);
+      for (const id of chunkStore.keys()) dirtyChunks.add(id);
     }
 
     function setVoxel(x, y, z, mat, markDirty = false) {
-      if (!inBounds(x, y, z)) return;
-      const i = cellIndex(x, y, z);
-      const prev = grid[i];
-      if (prev === 0 && mat !== 0) currentVoxels++;
-      else if (prev !== 0 && mat === 0) currentVoxels--;
-      grid[i] = mat;
-      scorch[i] = 0;
-      barrelArmed[i] = 0;
-      const colors = MAT_PROPS[mat].colors;
-      colorVar[i] = Math.floor(hash3(x, y, z) * colors.length);
+      if (x < 0 || x >= WX || y < 0 || y >= WY || z < 0 || z >= WZ) return;
+      const cx = x >> 4, cy = y >> 4, cz = z >> 4;
+      const id = cx + NCX * (cz + NCZ * cy);
+      let ch = chunkStore.get(id);
+      if (!ch) {
+        if (mat === 0) return;
+        ch = getOrCreateChunk(cx, cy, cz);
+      }
+      const li = (x & 15) + ((z & 15) << 4) + ((y & 15) << 8);
+      const prev = ch.data[li];
+      if (prev === mat) return;
+      if (prev === 0 && mat !== 0) { currentVoxels++; ch.count++; }
+      else if (prev !== 0 && mat === 0) { currentVoxels--; ch.count--; }
+      ch.data[li] = mat;
+      ch.scorch[li] = 0;
+      ch.armed[li] = 0;
+      if (mat !== 0) {
+        const colors = MAT_PROPS[mat].colors;
+        ch.cvar[li] = Math.floor(hash3(x, y, z) * colors.length);
+      } else if (ch.count <= 0) {
+        chunkStore.delete(id);
+      }
       if (markDirty) touchChunk(x, y, z);
     }
 
-    function getVoxelRGB(i, outRGB) {
-      const m = grid[i];
+    function getVoxelRGBFromChunk(ch, li, outRGB) {
+      const m = ch.data[li];
       const info = MAT_PROPS[m];
       if (!info) { outRGB[0] = 0.5; outRGB[1] = 0.5; outRGB[2] = 0.5; return; }
-      const hex = info.colors[colorVar[i] % info.colors.length];
+      const hex = info.colors[ch.cvar[li] % info.colors.length];
       let r = ((hex >> 16) & 255) / 255;
       let g = ((hex >> 8) & 255) / 255;
       let b = (hex & 255) / 255;
-      const s = scorch[i] / 255;
+      const s = ch.scorch[li] / 255;
       if (s > 0.01) {
         const d = 1 - s * 0.78;
         r = r * d + 0.04 * s;
@@ -435,6 +473,25 @@
         b = b * d + 0.02 * s;
       }
       outRGB[0] = r; outRGB[1] = g; outRGB[2] = b;
+    }
+
+    function getVoxelRGBAt(x, y, z, outRGB) {
+      const ch = chunkStore.get((x >> 4) + NCX * ((z >> 4) + NCZ * (y >> 4)));
+      if (!ch) { outRGB[0] = 0.5; outRGB[1] = 0.5; outRGB[2] = 0.5; return; }
+      getVoxelRGBFromChunk(ch, (x & 15) + ((z & 15) << 4) + ((y & 15) << 8), outRGB);
+    }
+
+    function expandCollapseBox(x0, x1, z0, z1) {
+      const pad = 26;
+      const nx0 = Math.max(0, x0 - pad), nx1 = Math.min(WX - 1, x1 + pad);
+      const nz0 = Math.max(0, z0 - pad), nz1 = Math.min(WZ - 1, z1 + pad);
+      if (!collapseBox) collapseBox = { minX: nx0, maxX: nx1, minZ: nz0, maxZ: nz1 };
+      else {
+        if (nx0 < collapseBox.minX) collapseBox.minX = nx0;
+        if (nx1 > collapseBox.maxX) collapseBox.maxX = nx1;
+        if (nz0 < collapseBox.minZ) collapseBox.minZ = nz0;
+        if (nz1 > collapseBox.maxZ) collapseBox.maxZ = nz1;
+      }
     }
 
     // =========================================================================
@@ -592,8 +649,8 @@
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 140;
-    const sd = 34;
+    sunLight.shadow.camera.far = 180;
+    const sd = 44;
     sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
     sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
     sunLight.shadow.bias = -0.0005;
@@ -601,7 +658,7 @@
 
     // Desert / Vegas valley surrounding ground
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(520, 520),
+      new THREE.PlaneGeometry(640, 640),
       new THREE.MeshStandardMaterial({ color: 0x8f7a62, roughness: 0.96, metalness: 0.02 })
     );
     ground.rotation.x = -Math.PI / 2;
@@ -609,17 +666,17 @@
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Fixed Artillery Raised Concrete Ridge & Sandbag Emplacement far back at z = 54m
-    const ARTY_POS = new THREE.Vector3(0, 1.25, 54);
+    // Fixed Artillery Raised Concrete Ridge & Sandbag Emplacement far back at z = 68m
+    const ARTY_POS = new THREE.Vector3(0, 1.8, 68);
     const artyPad = new THREE.Group();
-    const mound = new THREE.Mesh(new THREE.BoxGeometry(9.0, 1.0, 8.0), new THREE.MeshStandardMaterial({ color: 0x7c6954, roughness: 0.96 }));
-    mound.position.set(0, 0.5, 0); mound.receiveShadow = true; artyPad.add(mound);
-    const padSlab = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.25, 5.2), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 }));
-    padSlab.position.set(0, 1.125, 0); padSlab.receiveShadow = true; artyPad.add(padSlab);
+    const mound = new THREE.Mesh(new THREE.BoxGeometry(10.0, 1.55, 8.8), new THREE.MeshStandardMaterial({ color: 0x7c6954, roughness: 0.96 }));
+    mound.position.set(0, 0.775, 0); mound.receiveShadow = true; artyPad.add(mound);
+    const padSlab = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.25, 5.4), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 }));
+    padSlab.position.set(0, 1.675, 0); padSlab.receiveShadow = true; artyPad.add(padSlab);
     const sandMat = new THREE.MeshStandardMaterial({ color: 0xb8a37e, roughness: 0.95 });
     for (let i = -3; i <= 3; i++) {
       const bag = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 0.48), sandMat);
-      bag.position.set(i * 0.78, 1.46, -2.3); bag.castShadow = true; bag.receiveShadow = true;
+      bag.position.set(i * 0.78, 2.01, -2.4); bag.castShadow = true; bag.receiveShadow = true;
       artyPad.add(bag);
     }
     artyPad.position.set(ARTY_POS.x, 0, ARTY_POS.z);
@@ -627,16 +684,16 @@
 
     // Approach road extending out from the Vegas Strip to the distant Artillery Ridge
     const approachRoad = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.2, 110),
+      new THREE.PlaneGeometry(6.4, 120),
       new THREE.MeshStandardMaterial({ color: 0x343840, roughness: 0.94 })
     );
     approachRoad.rotation.x = -Math.PI / 2;
-    approachRoad.position.set(0, 0.001, 68);
+    approachRoad.position.set(0, 0.001, 84);
     approachRoad.receiveShadow = true;
     scene.add(approachRoad);
 
-    // Range markers at 25m, 35m, 45m
-    for (const rz of [25, 35, 45]) {
+    // Range markers at 35m, 45m, 55m
+    for (const rz of [35, 45, 55]) {
       const strip = new THREE.Mesh(
         new THREE.PlaneGeometry(6.2, 0.16),
         new THREE.MeshBasicMaterial({ color: 0xeab308 })
@@ -698,52 +755,177 @@
       }
     }
 
+    // Reusable 16x16 greedy-meshing slice buffers (ZERO per-chunk GC!)
+    const gMaskKey = new Int32Array(CH * CH);
+    const gMaskAO = new Uint8Array(CH * CH);
+    const gMaskRGB = new Float32Array(CH * CH * 3);
+    const gGlassMask = new Uint8Array(CH * CH);
+
+    const FACE_AXES = [
+      [0, 2, 1,  1, 0.88], // +X
+      [0, 2, 1, -1, 0.83], // -X
+      [1, 0, 2,  1, 1.00], // +Y
+      [1, 0, 2, -1, 0.58], // -Y
+      [2, 0, 1,  1, 0.94], // +Z
+      [2, 0, 1, -1, 0.78], // -Z
+    ];
+
     function rebuildChunk(id) {
+      const ch = chunkStore.get(id);
+      if (!ch || ch.count === 0) {
+        syncChunkMesh(opaqueChunks, id, [], [], null, [], wallOpaqueMat, true);
+        syncChunkMesh(glassChunks, id, [], [], null, [], wallGlassMat, false);
+        return;
+      }
+
       const cx = id % NCX, cz = ((id / NCX) | 0) % NCZ, cy = (id / (NCX * NCZ)) | 0;
       const x0 = cx * CH, y0 = cy * CH, z0 = cz * CH;
       const oP = [], oN = [], oC = [], oI = [];
       const gP = [], gN = [], gI = [];
+      const pos = [0, 0, 0];
+      const du = [0, 0, 0], dv = [0, 0, 0], dn = [0, 0, 0];
 
-      for (let y = y0; y < y0 + CH; y++) {
-        for (let z = z0; z < z0 + CH; z++) {
-          for (let x = x0; x < x0 + CH; x++) {
-            const i = cellIndex(x, y, z);
-            const m = grid[i];
-            if (m === 0) continue;
-            const isGlass = m === MAT.GLASS;
-            const P = isGlass ? gP : oP, N = isGlass ? gN : oN, I = isGlass ? gI : oI;
-            if (!isGlass) getVoxelRGB(i, tmpRGB);
+      for (let f = 0; f < 6; f++) {
+        const [aN, aU, aV, sN, shade] = FACE_AXES[f];
+        dn[0] = dn[1] = dn[2] = 0; dn[aN] = sN;
+        du[0] = du[1] = du[2] = 0; du[aU] = 1;
+        dv[0] = dv[1] = dv[2] = 0; dv[aV] = 1;
 
-            for (let f = 0; f < 6; f++) {
-              const face = FACES[f];
-              const nx = x + face.d[0], ny = y + face.d[1], nz = z + face.d[2];
+        for (let slice = 0; slice < CH; slice++) {
+          gMaskKey.fill(0);
+          gGlassMask.fill(0);
+          let hasOpaque = false, hasGlass = false;
+
+          for (let v = 0; v < CH; v++) {
+            for (let u = 0; u < CH; u++) {
+              pos[aN] = slice; pos[aU] = u; pos[aV] = v;
+              const lx = pos[0], ly = pos[1], lz = pos[2];
+              const li = lx + (lz << 4) + (ly << 8);
+              const m = ch.data[li];
+              if (m === 0) continue;
+
+              const wx = x0 + lx, wy = y0 + ly, wz = z0 + lz;
+              const nx = wx + dn[0], ny = wy + dn[1], nz = wz + dn[2];
               if (ny < 0) continue;
               const nm = getVoxel(nx, ny, nz);
-              if (isGlass) { if (nm !== 0) continue; }
-              else { if (nm !== 0 && nm !== MAT.GLASS) continue; }
+              const cell = u + (v << 4);
 
-              const base = P.length / 3;
-              const aov = [3, 3, 3, 3];
-              for (let k = 0; k < 4; k++) {
-                const cr = face.c[k];
-                P.push(
-                  ORIGIN_X + (x + cr.p[0]) * VOXEL_SIZE,
-                  ORIGIN_Y + (y + cr.p[1]) * VOXEL_SIZE,
-                  ORIGIN_Z + (z + cr.p[2]) * VOXEL_SIZE
-                );
-                N.push(face.d[0], face.d[1], face.d[2]);
-                if (!isGlass) {
-                  const s1 = isOpaqueVoxel(x + cr.a[0][0], y + cr.a[0][1], z + cr.a[0][2]) ? 1 : 0;
-                  const s2 = isOpaqueVoxel(x + cr.a[1][0], y + cr.a[1][1], z + cr.a[1][2]) ? 1 : 0;
-                  const cn = isOpaqueVoxel(x + cr.a[2][0], y + cr.a[2][1], z + cr.a[2][2]) ? 1 : 0;
+              if (m === MAT.GLASS) {
+                if (nm !== 0) continue;
+                gGlassMask[cell] = 1;
+                hasGlass = true;
+              } else {
+                if (nm !== 0 && nm !== MAT.GLASS) continue;
+                let aoPack = 0;
+                for (let k = 0; k < 4; k++) {
+                  const su = (k === 1 || k === 2) ? 1 : -1;
+                  const sv = k >= 2 ? 1 : -1;
+                  const s1 = isOpaqueVoxel(nx + du[0] * su, ny + du[1] * su, nz + du[2] * su) ? 1 : 0;
+                  const s2 = isOpaqueVoxel(nx + dv[0] * sv, ny + dv[1] * sv, nz + dv[2] * sv) ? 1 : 0;
+                  const cn = isOpaqueVoxel(nx + du[0] * su + dv[0] * sv, ny + du[1] * su + dv[1] * sv, nz + du[2] * su + dv[2] * sv) ? 1 : 0;
                   const ao = (s1 && s2) ? 0 : (3 - (s1 + s2 + cn));
-                  aov[k] = ao;
-                  const l = face.s * AO_LUT[ao];
-                  oC.push(tmpRGB[0] * l, tmpRGB[1] * l, tmpRGB[2] * l);
+                  aoPack |= (ao << (k * 2));
                 }
+                const scBucket = ch.scorch[li] >> 5;
+                gMaskKey[cell] = 1 + ((m << 13) | (ch.cvar[li] << 11) | (scBucket << 8) | aoPack);
+                gMaskAO[cell] = aoPack;
+                getVoxelRGBFromChunk(ch, li, tmpRGB);
+                gMaskRGB[cell * 3] = tmpRGB[0];
+                gMaskRGB[cell * 3 + 1] = tmpRGB[1];
+                gMaskRGB[cell * 3 + 2] = tmpRGB[2];
+                hasOpaque = true;
               }
-              if (aov[0] + aov[2] > aov[1] + aov[3]) I.push(base, base + 1, base + 2, base, base + 2, base + 3);
-              else I.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
+            }
+          }
+
+          const planeOffset = slice + (sN > 0 ? 1 : 0);
+          if (hasOpaque) {
+            for (let v = 0; v < CH; v++) {
+              for (let u = 0; u < CH; ) {
+                const cell = u + (v << 4);
+                const key = gMaskKey[cell];
+                if (key === 0) { u++; continue; }
+                const aoPack = gMaskAO[cell];
+                const uniformAO = ((aoPack & 3) === ((aoPack >> 2) & 3)) && ((aoPack & 3) === ((aoPack >> 4) & 3)) && ((aoPack & 3) === ((aoPack >> 6) & 3));
+                let w = 1, h = 1;
+                if (uniformAO) {
+                  while (u + w < CH && gMaskKey[cell + w] === key) w++;
+                  outer: while (v + h < CH) {
+                    const rowBase = u + ((v + h) << 4);
+                    for (let k = 0; k < w; k++) if (gMaskKey[rowBase + k] !== key) break outer;
+                    h++;
+                  }
+                }
+                for (let dy = 0; dy < h; dy++) {
+                  const rowBase = u + ((v + dy) << 4);
+                  for (let dx = 0; dx < w; dx++) gMaskKey[rowBase + dx] = 0;
+                }
+
+                const base = oP.length / 3;
+                const r = gMaskRGB[cell * 3], g = gMaskRGB[cell * 3 + 1], b = gMaskRGB[cell * 3 + 2];
+                const a0 = aoPack & 3, a1 = (aoPack >> 2) & 3, a2 = (aoPack >> 4) & 3, a3 = (aoPack >> 6) & 3;
+                const aov = [a0, a1, a2, a3];
+                const corners = [[0, 0], [w, 0], [w, h], [0, h]];
+                for (let k = 0; k < 4; k++) {
+                  pos[aN] = planeOffset;
+                  pos[aU] = u + corners[k][0];
+                  pos[aV] = v + corners[k][1];
+                  oP.push(
+                    ORIGIN_X + (x0 + pos[0]) * VOXEL_SIZE,
+                    ORIGIN_Y + (y0 + pos[1]) * VOXEL_SIZE,
+                    ORIGIN_Z + (z0 + pos[2]) * VOXEL_SIZE
+                  );
+                  oN.push(dn[0], dn[1], dn[2]);
+                  const l = shade * AO_LUT[aov[k]];
+                  oC.push(r * l, g * l, b * l);
+                }
+                const flipWinding = (f === 0 || f === 3 || f === 5);
+                if (a0 + a2 > a1 + a3) {
+                  if (!flipWinding) oI.push(base, base + 1, base + 2, base, base + 2, base + 3);
+                  else oI.push(base, base + 2, base + 1, base, base + 3, base + 2);
+                } else {
+                  if (!flipWinding) oI.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
+                  else oI.push(base + 1, base + 3, base + 2, base + 1, base, base + 3);
+                }
+                u += w;
+              }
+            }
+          }
+
+          if (hasGlass) {
+            for (let v = 0; v < CH; v++) {
+              for (let u = 0; u < CH; ) {
+                const cell = u + (v << 4);
+                if (!gGlassMask[cell]) { u++; continue; }
+                let w = 1, h = 1;
+                while (u + w < CH && gGlassMask[cell + w]) w++;
+                outerG: while (v + h < CH) {
+                  const rowBase = u + ((v + h) << 4);
+                  for (let k = 0; k < w; k++) if (!gGlassMask[rowBase + k]) break outerG;
+                  h++;
+                }
+                for (let dy = 0; dy < h; dy++) {
+                  const rowBase = u + ((v + dy) << 4);
+                  for (let dx = 0; dx < w; dx++) gGlassMask[rowBase + dx] = 0;
+                }
+                const base = gP.length / 3;
+                const corners = [[0, 0], [w, 0], [w, h], [0, h]];
+                for (let k = 0; k < 4; k++) {
+                  pos[aN] = planeOffset;
+                  pos[aU] = u + corners[k][0];
+                  pos[aV] = v + corners[k][1];
+                  gP.push(
+                    ORIGIN_X + (x0 + pos[0]) * VOXEL_SIZE,
+                    ORIGIN_Y + (y0 + pos[1]) * VOXEL_SIZE,
+                    ORIGIN_Z + (z0 + pos[2]) * VOXEL_SIZE
+                  );
+                  gN.push(dn[0], dn[1], dn[2]);
+                }
+                const flipWinding = (f === 0 || f === 3 || f === 5);
+                if (!flipWinding) gI.push(base, base + 1, base + 2, base, base + 2, base + 3);
+                else gI.push(base, base + 2, base + 1, base, base + 3, base + 2);
+                u += w;
+              }
             }
           }
         }
@@ -934,31 +1116,35 @@
       const rint = (a, b) => a + Math.floor(rng() * (b - a + 1));
       const pick = (arr) => arr[Math.floor(rng() * arr.length)];
 
-      const midX = WX >> 1; // 160
-      const crossZ1 = 132;  // North Cross Street
-      const crossZ2 = 252;  // South Cross Street
-      const roadHalf = 34;  // Wide 6-lane Las Vegas Boulevard: 126..193
-      const crossHalf = 16; // Cross streets
-      const walkW = 14;     // Wide casino promenades
-      const leftFront = midX - roadHalf - walkW - 1;  // 111
-      const rightFront = midX + roadHalf + walkW;     // 208
-      const zMin = 8, zMax = WZ - 8;
-      const xMin = 8, xMax = WX - 8;
+      const midX = WX >> 1; // 320
+      const crossZ1 = 176;  // North Cross Street
+      const crossZ2 = 320;  // Central Cross Street
+      const crossZ3 = 464;  // South Cross Street
+      const roadHalf = 36;  // Wide 6-lane Las Vegas Boulevard
+      const crossHalf = 16;
+      const walkW = 14;
+      const leftFront = midX - roadHalf - walkW - 1;
+      const rightFront = midX + roadHalf + walkW;
+      const zMin = 48, zMax = WZ - 48;
+      const xMin = 48, xMax = WX - 48;
 
-      // 1. Wide 6-lane Las Vegas Blvd + 2 Cross Streets + Central Palm Median
+      // 1. Wide 6-lane Las Vegas Blvd + 3 Cross Streets + Central Palm Median
       for (let z = zMin; z <= zMax; z++) {
+        const inCross1 = z >= crossZ1 - crossHalf && z < crossZ1 + crossHalf;
+        const inCross2 = z >= crossZ2 - crossHalf && z < crossZ2 + crossHalf;
+        const inCross3 = z >= crossZ3 - crossHalf && z < crossZ3 + crossHalf;
+        const inCrossRoad = inCross1 || inCross2 || inCross3;
+        const nearCross = Math.abs(z - crossZ1) <= crossHalf + 12 || Math.abs(z - crossZ2) <= crossHalf + 12 || Math.abs(z - crossZ3) <= crossHalf + 12;
+        const inCrossWalk = !inCrossRoad && (
+          Math.abs(z - crossZ1) < crossHalf + walkW ||
+          Math.abs(z - crossZ2) < crossHalf + walkW ||
+          Math.abs(z - crossZ3) < crossHalf + walkW
+        );
+
         for (let x = xMin; x <= xMax; x++) {
           const inMainRoad = x >= midX - roadHalf && x < midX + roadHalf;
-          const inCross1 = z >= crossZ1 - crossHalf && z < crossZ1 + crossHalf;
-          const inCross2 = z >= crossZ2 - crossHalf && z < crossZ2 + crossHalf;
-          const inCrossRoad = inCross1 || inCross2;
-          const nearCross = Math.abs(z - crossZ1) <= crossHalf + 12 || Math.abs(z - crossZ2) <= crossHalf + 12;
           const inMedian = inMainRoad && !nearCross && Math.abs(x - midX) <= 4;
           const inMainWalk = !inMainRoad && x >= midX - roadHalf - walkW && x < midX + roadHalf + walkW;
-          const inCrossWalk = !inCrossRoad && (
-            (z >= crossZ1 - crossHalf - walkW && z < crossZ1 + crossHalf + walkW) ||
-            (z >= crossZ2 - crossHalf - walkW && z < crossZ2 + crossHalf + walkW)
-          );
 
           if (inMedian) {
             const curb = Math.abs(x - midX) === 4;
@@ -966,18 +1152,14 @@
             setVoxel(x, 1, z, curb ? MAT.MARBLE : MAT.AWNING_GREEN);
           } else if (inMainRoad || inCrossRoad) {
             const intersection = inMainRoad && inCrossRoad;
-            const laneL1 = inMainRoad && !inCrossRoad && (x === midX - 14 || x === midX - 24) && (z % 18 < 9);
-            const laneR1 = inMainRoad && !inCrossRoad && (x === midX + 14 || x === midX + 24) && (z % 18 < 9);
-            const crossCenter = inCrossRoad && !inMainRoad && (z === crossZ1 || z === crossZ2) && (x % 18 < 9);
-            const zebra = inMainRoad && !inCrossRoad && (
-              (Math.abs(z - crossZ1) >= crossHalf + 2 && Math.abs(z - crossZ1) <= crossHalf + 9) ||
-              (Math.abs(z - crossZ2) >= crossHalf + 2 && Math.abs(z - crossZ2) <= crossHalf + 9)
-            ) && (((x >> 1) & 1) === 0);
-            const isMark = !intersection && (laneL1 || laneR1 || crossCenter || zebra);
+            const laneL1 = inMainRoad && !inCrossRoad && (x === midX - 15 || x === midX - 25) && (z % 18 < 9);
+            const laneR1 = inMainRoad && !inCrossRoad && (x === midX + 15 || x === midX + 25) && (z % 18 < 9);
+            const crossCenter = inCrossRoad && !inMainRoad && (z === crossZ1 || z === crossZ2 || z === crossZ3) && (x % 18 < 9);
+            const isMark = !intersection && (laneL1 || laneR1 || crossCenter);
             setVoxel(x, 0, z, isMark ? MAT.PLASTER : MAT.ASPHALT);
           } else if (inMainWalk || inCrossWalk) {
             const nearRoad = (x >= midX - roadHalf - 2 && x < midX + roadHalf + 2) ||
-              Math.abs(z - crossZ1) <= crossHalf + 2 || Math.abs(z - crossZ2) <= crossHalf + 2;
+              Math.abs(z - crossZ1) <= crossHalf + 2 || Math.abs(z - crossZ2) <= crossHalf + 2 || Math.abs(z - crossZ3) <= crossHalf + 2;
             const mat = nearRoad ? MAT.MARBLE : MAT.CONCRETE;
             setVoxel(x, 0, z, mat);
             setVoxel(x, 1, z, mat);
@@ -986,15 +1168,16 @@
       }
 
       // 2. Iconic Vegas Strip Landmarks!
-      buildEiffelTower(rightFront + 22, zMax - 34);
-      buildPyramidCasino(leftFront - 32, crossZ1 - crossHalf - walkW - 32, 28);
+      buildEiffelTower(rightFront + 24, zMax - 36);
+      buildPyramidCasino(leftFront - 34, crossZ2 - crossHalf - walkW - 32, 30);
 
-      // 3. SIX full Vegas Strip city blocks of BIG Casino Resort Towers!
+      // 3. EIGHT full Vegas Strip city blocks of BIG Casino Resort Towers!
       let waterTowerBuilt = false;
       const zRanges = [
         [zMin + 6, crossZ1 - crossHalf - walkW - 4],
         [crossZ1 + crossHalf + walkW + 4, crossZ2 - crossHalf - walkW - 4],
-        [crossZ2 + crossHalf + walkW + 4, zMax - 6],
+        [crossZ2 + crossHalf + walkW + 4, crossZ3 - crossHalf - walkW - 4],
+        [crossZ3 + crossHalf + walkW + 4, zMax - 6],
       ];
 
       for (let bi = 0; bi < zRanges.length; bi++) {
@@ -1002,39 +1185,42 @@
         for (const side of [-1, 1]) {
           let z = zr0;
           while (z < zr1 - 24) {
-            if (side === 1 && bi === 2 && z > zMax - 64) break;
-            if (side === -1 && bi === 0 && z > zr1 - 66) break;
+            if (side === 1 && bi === 3 && z > zMax - 68) break;
+            if (side === -1 && bi === 1 && z > zr1 - 70) break;
 
-            const width = Math.min(rint(34, 48), zr1 - z);
+            const width = Math.min(rint(36, 52), zr1 - z);
             if (width < 24) break;
-            const depth = rint(42, 58);
+            const depth = rint(44, 62);
             const stories = rint(4, 6);
             const storyH = rint(14, 16);
             const palette = pick(VEGAS_PALETTES);
             const xFront = side < 0 ? leftFront : rightFront;
 
-            const putWaterTower = !waterTowerBuilt && side === -1 && bi === 2;
+            const putWaterTower = !waterTowerBuilt && side === -1 && bi === 3;
             buildCasinoTower({
               xFront, dir: side, z0: z, width, depth, stories: putWaterTower ? 4 : stories,
               storyH, palette, waterTower: putWaterTower, rng, rint
             });
             if (putWaterTower) waterTowerBuilt = true;
 
-            const alley = rng() < 0.35 ? rint(8, 12) : 3;
+            const alley = rng() < 0.35 ? rint(8, 12) : 4;
             if (alley >= 8 && z + width + 4 < zr1 - 14) {
               placeBarrel(xFront + side * 8, 1, z + width + 4);
             }
             z += width + alley;
           }
 
-          const outerX = side < 0 ? leftFront - 64 : rightFront + 64;
-          if (outerX > 30 && outerX < WX - 30) {
-            const w2 = Math.min(44, zr1 - zr0 - 10);
-            if (w2 >= 26) {
-              buildCasinoTower({
-                xFront: outerX, dir: side, z0: zr0 + 4, width: w2, depth: 30,
-                stories: rint(5, 7), storyH: 14, palette: pick(VEGAS_PALETTES), waterTower: false, rng, rint
-              });
+          // Second & third rows of tall downtown backdrop hotels behind the Strip
+          for (const offset of [68, 132]) {
+            const outerX = side < 0 ? leftFront - offset : rightFront + offset;
+            if (outerX > xMin + 32 && outerX < xMax - 32) {
+              const w2 = Math.min(48, zr1 - zr0 - 10);
+              if (w2 >= 26) {
+                buildCasinoTower({
+                  xFront: outerX, dir: side, z0: zr0 + 4, width: w2, depth: 34,
+                  stories: rint(5, 7), storyH: 14, palette: pick(VEGAS_PALETTES), waterTower: false, rng, rint
+                });
+              }
             }
           }
         }
@@ -1042,14 +1228,14 @@
 
       // 4. Palm trees on the wide central Vegas median, glowing Strip lamps & parked cars
       for (const [zr0, zr1] of zRanges) {
-        for (let z = zr0 + 12; z < zr1 - 10; z += 32) {
+        for (let z = zr0 + 12; z < zr1 - 10; z += 34) {
           placePalmTree(midX - 1, z);
           placeLamp(midX - roadHalf - 4, z, 1);
           placeLamp(midX + roadHalf + 3, z + 15 < zr1 - 6 ? z + 15 : z, -1);
         }
-        for (let z = zr0 + 10; z < zr1 - 24; z += rint(32, 44)) {
-          if (rng() < 0.82) placeCar(midX - roadHalf + 3, z, pick(CAR_MATS), rng() < 0.3);
-          if (rng() < 0.82) placeCar(midX + roadHalf - 14, z + 12 < zr1 - 22 ? z + 12 : z, pick(CAR_MATS), rng() < 0.3);
+        for (let z = zr0 + 10; z < zr1 - 24; z += rint(36, 48)) {
+          if (rng() < 0.78) placeCar(midX - roadHalf + 3, z, pick(CAR_MATS), rng() < 0.3);
+          if (rng() < 0.78) placeCar(midX + roadHalf - 14, z + 12 < zr1 - 22 ? z + 12 : z, pick(CAR_MATS), rng() < 0.3);
         }
       }
     }
@@ -1347,9 +1533,9 @@
         else if (el.type === 'way') ways.push(el);
       }
 
-      // Scale: 2.75 micro-voxels per real meter (~0.36m real-world per 0.09m micro-voxel)
-      // Fits ~116m x 139m real-world neighborhood at ultra-fine voxel resolution!
-      const VPM = 2.75;
+      // Scale: 2.55 micro-voxels per real meter (~0.39m real-world per 0.09m micro-voxel)
+      // Fits a HUGE ~250m x 250m real-world neighborhood at ultra-fine micro-voxel resolution!
+      const VPM = 2.55;
       const mPerDegLat = 111320;
       const mPerDegLon = 111320 * Math.cos((centerLat * Math.PI) / 180);
       const midX = WX * 0.5, midZ = WZ * 0.5;
@@ -1583,7 +1769,7 @@
         // 1. Primary: Same-origin Cloudflare Pages Function (/api/osm -> fast OSM cgimap API)
         try {
           statusEl.textContent = 'Fetching real buildings & streets from OpenStreetMap...';
-          const pRes = await fetch(`/api/osm?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&v=2`);
+          const pRes = await fetch(`/api/osm?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}&v=3`);
           if (pRes.ok) {
             const ct = pRes.headers.get('content-type') || '';
             if (ct.includes('application/json')) {
@@ -1614,7 +1800,7 @@
         statusEl.textContent = 'Voxelizing real neighborhood...';
         lastOsmCache = { data: osmData, lat, lon, label, streetSpawn: null };
 
-        grid.fill(0); scorch.fill(0); barrelArmed.fill(0); currentVoxels = 0;
+        clearWorldGrid();
         projectiles.forEach(p => scene.remove(p.mesh)); projectiles.length = 0;
         c4Charges.forEach(c => scene.remove(c.mesh)); c4Charges.length = 0;
         pendingExplosions.length = 0;
@@ -1802,7 +1988,7 @@
         if (currentPlaceLabel && lastOsmCache?.streetSpawn) {
           player.pos.copy(lastOsmCache.streetSpawn);
         } else {
-          player.pos.set(0, 0.25, 16.0);
+          player.pos.set(0, 0.25, 22.0);
         }
         player.smoothY = player.pos.y;
         player.yaw = 0; player.pitch = 0.10;
@@ -1818,7 +2004,7 @@
       pendingExplosions.length = 0;
       clearDebris(); clearParticles(); collapseDirty = false;
 
-      const ox = 108, oz = 135;
+      const ox = 284, oz = 310;
       if (preset === 'highstreet') {
         currentPlaceLabel = null;
         buildHighStreet(customSeed ?? currentSeed);
@@ -2342,8 +2528,10 @@
       for (let y = y0; y <= y1; y++) {
         for (let z = z0; z <= z1; z++) {
           for (let x = x0; x <= x1; x++) {
-            const i = cellIndex(x, y, z);
-            const m = grid[i];
+            const ch = chunkStore.get((x >> 4) + NCX * ((z >> 4) + NCZ * (y >> 4)));
+            if (!ch) continue;
+            const li = (x & 15) + ((z & 15) << 4) + ((y & 15) << 8);
+            const m = ch.data[li];
             if (m === 0) continue;
             const dx = x - cgx, dy = y - cgy, dz = z - cgz;
             const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -2351,20 +2539,21 @@
             const prop = MAT_PROPS[m];
 
             if (effDist <= rVox / prop.resist) {
-              if (prop.explosive && !barrelArmed[i]) {
+              if (prop.explosive && !ch.armed[li]) {
                 for (let by = Math.max(0, y - 4); by <= Math.min(WY - 1, y + 4); by++)
                   for (let bz = Math.max(0, z - 3); bz <= Math.min(WZ - 1, z + 3); bz++)
                     for (let bx = Math.max(0, x - 3); bx <= Math.min(WX - 1, x + 3); bx++) {
-                      const bi = cellIndex(bx, by, bz);
-                      if (MAT_PROPS[grid[bi]].explosive) barrelArmed[bi] = 1;
+                      const bch = chunkStore.get((bx >> 4) + NCX * ((bz >> 4) + NCZ * (by >> 4)));
+                      if (bch) {
+                        const bli = (bx & 15) + ((bz & 15) << 4) + ((by & 15) << 8);
+                        if (MAT_PROPS[bch.data[bli]].explosive) bch.armed[bli] = 1;
+                      }
                     }
                 queueExplosion(ORIGIN_X + (x + 0.5) * VOXEL_SIZE, ORIGIN_Y + (y + 0.5) * VOXEL_SIZE, ORIGIN_Z + (z + 0.5) * VOXEL_SIZE, 1.65, 0.34, 0.06 + Math.random() * 0.08);
               }
 
-              getVoxelRGB(i, tmpRGB);
-              grid[i] = 0;
-              currentVoxels--;
-              touchChunk(x, y, z);
+              getVoxelRGBFromChunk(ch, li, tmpRGB);
+              setVoxel(x, y, z, 0, true);
               carvedAny = true;
               if (prop.glass) glassBroken++;
 
@@ -2380,7 +2569,7 @@
               }
             } else if (!prop.glass && effDist <= rVox * 1.45) {
               const add = Math.floor((1 - (effDist - rVox * 0.7) / (rVox * 0.75)) * 175);
-              if (add > 0) { scorch[i] = Math.min(255, scorch[i] + add); touchChunk(x, y, z); }
+              if (add > 0) { ch.scorch[li] = Math.min(255, ch.scorch[li] + add); touchChunk(x, y, z); }
             }
           }
         }
@@ -2392,43 +2581,69 @@
           c.armed = true; c.fuse = 0.06 + Math.random() * 0.08;
         }
       }
-      if (carvedAny) collapseDirty = true;
+      if (carvedAny) { expandCollapseBox(x0, x1, z0, z1); collapseDirty = true; }
     }
 
+    // Localised BFS structural collapse — only floods the blast region (<2ms on 640x144x640!)
     function runBFSCollapse() {
-      bfsVisited.fill(0);
+      if (!collapseBox) return;
+      const { minX, maxX, minZ, maxZ } = collapseBox;
+      collapseBox = null;
+      const bx = maxX - minX + 1, bz = maxZ - minZ + 1;
+      const strideZ = bx, strideY = bx * bz;
+      const total = bx * WY * bz;
+      const vis = new Uint8Array(total);
+      const q = new Int32Array(total);
       let head = 0, tail = 0;
-      for (let z = 0; z < WZ; z++) for (let x = 0; x < WX; x++) {
-        const i = cellIndex(x, 0, z);
-        if (grid[i] !== 0) { bfsVisited[i] = 1; bfsQueue[tail++] = i; }
-      }
-      const strideZ = WX, strideY = WX * WZ;
-      while (head < tail) {
-        const cur = bfsQueue[head++];
-        const y = (cur / strideY) | 0;
-        const rem = cur - y * strideY;
-        const z = (rem / WX) | 0;
-        const x = rem - z * WX;
-        if (x > 0 && grid[cur - 1] && !bfsVisited[cur - 1]) { bfsVisited[cur - 1] = 1; bfsQueue[tail++] = cur - 1; }
-        if (x < WX - 1 && grid[cur + 1] && !bfsVisited[cur + 1]) { bfsVisited[cur + 1] = 1; bfsQueue[tail++] = cur + 1; }
-        if (z > 0 && grid[cur - strideZ] && !bfsVisited[cur - strideZ]) { bfsVisited[cur - strideZ] = 1; bfsQueue[tail++] = cur - strideZ; }
-        if (z < WZ - 1 && grid[cur + strideZ] && !bfsVisited[cur + strideZ]) { bfsVisited[cur + strideZ] = 1; bfsQueue[tail++] = cur + strideZ; }
-        if (y > 0 && grid[cur - strideY] && !bfsVisited[cur - strideY]) { bfsVisited[cur - strideY] = 1; bfsQueue[tail++] = cur - strideY; }
-        if (y < WY - 1 && grid[cur + strideY] && !bfsVisited[cur + strideY]) { bfsVisited[cur + strideY] = 1; bfsQueue[tail++] = cur + strideY; }
+
+      for (let y = 0; y < WY; y++) {
+        for (let lz = 0; lz < bz; lz++) {
+          const gz = minZ + lz;
+          const edgeZ = (lz === 0 && minZ > 0) || (lz === bz - 1 && maxZ < WZ - 1);
+          for (let lx = 0; lx < bx; lx++) {
+            if (y > 0 && !edgeZ && !((lx === 0 && minX > 0) || (lx === bx - 1 && maxX < WX - 1))) continue;
+            if (getVoxel(minX + lx, y, gz) !== 0) {
+              const idx = lx + lz * strideZ + y * strideY;
+              vis[idx] = 1; q[tail++] = idx;
+            }
+          }
+        }
       }
 
-      for (let y = 1; y < WY; y++) for (let z = 0; z < WZ; z++) for (let x = 0; x < WX; x++) {
-        const i = cellIndex(x, y, z);
-        if (grid[i] !== 0 && !bfsVisited[i]) {
-          const isGlass = MAT_PROPS[grid[i]].glass;
-          getVoxelRGB(i, tmpRGB);
-          grid[i] = 0; currentVoxels--; touchChunk(x, y, z);
-          if (Math.random() < 0.22) {
-            spawnDebris(
-              ORIGIN_X + (x + 0.5) * VOXEL_SIZE, ORIGIN_Y + (y + 0.5) * VOXEL_SIZE, ORIGIN_Z + (z + 0.5) * VOXEL_SIZE,
-              (Math.random() - 0.5) * 0.5, -0.8, (Math.random() - 0.5) * 0.5,
-              tmpRGB[0], tmpRGB[1], tmpRGB[2], 0.96, !isGlass, isGlass
-            );
+      while (head < tail) {
+        const cur = q[head++];
+        const y = (cur / strideY) | 0;
+        const rem = cur - y * strideY;
+        const lz = (rem / bx) | 0;
+        const lx = rem - lz * bx;
+        const gx = minX + lx, gz = minZ + lz;
+        if (lx > 0 && !vis[cur - 1] && getVoxel(gx - 1, y, gz)) { vis[cur - 1] = 1; q[tail++] = cur - 1; }
+        if (lx < bx - 1 && !vis[cur + 1] && getVoxel(gx + 1, y, gz)) { vis[cur + 1] = 1; q[tail++] = cur + 1; }
+        if (lz > 0 && !vis[cur - strideZ] && getVoxel(gx, y, gz - 1)) { vis[cur - strideZ] = 1; q[tail++] = cur - strideZ; }
+        if (lz < bz - 1 && !vis[cur + strideZ] && getVoxel(gx, y, gz + 1)) { vis[cur + strideZ] = 1; q[tail++] = cur + strideZ; }
+        if (y > 0 && !vis[cur - strideY] && getVoxel(gx, y - 1, gz)) { vis[cur - strideY] = 1; q[tail++] = cur - strideY; }
+        if (y < WY - 1 && !vis[cur + strideY] && getVoxel(gx, y + 1, gz)) { vis[cur + strideY] = 1; q[tail++] = cur + strideY; }
+      }
+
+      for (let y = 1; y < WY; y++) {
+        for (let lz = 0; lz < bz; lz++) {
+          const gz = minZ + lz;
+          for (let lx = 0; lx < bx; lx++) {
+            const idx = lx + lz * strideZ + y * strideY;
+            if (vis[idx]) continue;
+            const gx = minX + lx;
+            const m = getVoxel(gx, y, gz);
+            if (m === 0) continue;
+            const isGlass = MAT_PROPS[m].glass;
+            getVoxelRGBAt(gx, y, gz, tmpRGB);
+            setVoxel(gx, y, gz, 0, true);
+            if (Math.random() < 0.22) {
+              spawnDebris(
+                ORIGIN_X + (gx + 0.5) * VOXEL_SIZE, ORIGIN_Y + (y + 0.5) * VOXEL_SIZE, ORIGIN_Z + (gz + 0.5) * VOXEL_SIZE,
+                (Math.random() - 0.5) * 0.5, -0.8, (Math.random() - 0.5) * 0.5,
+                tmpRGB[0], tmpRGB[1], tmpRGB[2], 0.96, !isGlass, isGlass
+              );
+            }
           }
         }
       }
@@ -2478,22 +2693,24 @@
               if (dx * dx + dy * dy + dz * dz > 5) continue;
               const gx = hit.gx + dx, gy = hit.gy + dy, gz = hit.gz + dz;
               if (getVoxel(gx, gy, gz) === MAT.GLASS) {
-                const idx = cellIndex(gx, gy, gz); getVoxelRGB(idx, tmpRGB);
+                getVoxelRGBAt(gx, gy, gz, tmpRGB);
                 setVoxel(gx, gy, gz, 0, true);
                 if (Math.random() < 0.65) spawnDebris(ORIGIN_X + (gx + 0.5) * VOXEL_SIZE, ORIGIN_Y + (gy + 0.5) * VOXEL_SIZE, ORIGIN_Z + (gz + 0.5) * VOXEL_SIZE, d.x * 8 + (Math.random() - 0.5) * 4, d.y * 8 + 2, d.z * 8 + (Math.random() - 0.5) * 4, tmpRGB[0], tmpRGB[1], tmpRGB[2], 1.0, false, true);
               }
             }
+            expandCollapseBox(hit.gx - 4, hit.gx + 4, hit.gz - 4, hit.gz + 4);
             collapseDirty = true;
           } else if (prop.resist <= 1.25 && Math.random() < 0.72) {
             for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
               if (Math.random() > 0.55) continue;
               const gx = hit.gx + dx, gy = hit.gy + dy, gz = hit.gz;
               if (getVoxel(gx, gy, gz) !== 0 && MAT_PROPS[getVoxel(gx, gy, gz)].resist <= 1.25) {
-                const idx = cellIndex(gx, gy, gz); getVoxelRGB(idx, tmpRGB);
+                getVoxelRGBAt(gx, gy, gz, tmpRGB);
                 setVoxel(gx, gy, gz, 0, true);
                 spawnDebris(hit.x, hit.y, hit.z, -d.x * 3 + (Math.random() - 0.5) * 4, 2 + Math.random() * 2, -d.z * 3 + (Math.random() - 0.5) * 4, tmpRGB[0], tmpRGB[1], tmpRGB[2], 0.9, false, false);
               }
             }
+            expandCollapseBox(hit.gx - 4, hit.gx + 4, hit.gz - 4, hit.gz + 4);
             collapseDirty = true;
           }
         }
@@ -2713,7 +2930,7 @@
     document.getElementById('btn-touch-toggle').addEventListener('click', () => { isTouchUI = !isTouchUI; syncTouchUI(); });
 
     function setArtilleryPower(val) {
-      artilleryPower = Math.max(20, Math.min(90, Math.round(val)));
+      artilleryPower = Math.max(20, Math.min(105, Math.round(val)));
       document.getElementById('rng-power').value = artilleryPower;
       document.getElementById('lbl-power').textContent = `${artilleryPower} m/s`;
     }

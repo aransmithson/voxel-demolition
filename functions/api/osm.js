@@ -1,15 +1,17 @@
 // Cloudflare Pages Function: /api/osm
-// Merges:
-//   1. Overture Maps global buildings PMTiles (2.5B+ Microsoft + Google + OSM + Esri footprints —
-//      covers rural villages, suburbs & towns worldwide!)
-//   2. OpenStreetMap cgimap API (/api/0.6/map.json) for real roads, sidewalks, parks, water & trees.
+// Fetches large (~250m x 250m) real-world neighborhoods globally from Overture Maps PMTiles:
+//   1. buildings.pmtiles (2.5B+ Microsoft + Google + OSM + Esri footprints + heights)
+//   2. transportation.pmtiles (global road network — no OSM bbox size limit!)
 import { PMTiles } from 'pmtiles';
 import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
 
 const UA = 'VoxelDemolitionSandbox/1.0 (+https://voxel-demolition.pages.dev)';
-const OVERTURE_PMTILES_URL = 'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-12-16.0/buildings.pmtiles';
-const pmArchive = new PMTiles(OVERTURE_PMTILES_URL);
+const OVERTURE_BUILDINGS_URL = 'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-12-16.0/buildings.pmtiles';
+const OVERTURE_ROADS_URL = 'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-12-16.0/transportation.pmtiles';
+
+const pmBuildings = new PMTiles(OVERTURE_BUILDINGS_URL);
+const pmRoads = new PMTiles(OVERTURE_ROADS_URL);
 
 function lonLatToTile(lon, lat, z) {
   const n = 1 << z;
@@ -59,7 +61,7 @@ async function fetchOvertureBuildings(s, w, n, e) {
   }
 
   await Promise.all(tileCoords.map(async ([tx, ty]) => {
-    const res = await pmArchive.getZxy(z, tx, ty);
+    const res = await pmBuildings.getZxy(z, tx, ty);
     if (!res || !res.data) return;
     const raw = await gunzipIfNeeded(res.data);
     const vt = new VectorTile(new PbfReader(raw));
@@ -68,11 +70,10 @@ async function fetchOvertureBuildings(s, w, n, e) {
 
     for (let i = 0; i < layer.length; i++) {
       const feat = layer.feature(i);
-      if (feat.type !== 3) continue; // Polygons only
+      if (feat.type !== 3) continue;
       const rings = feat.loadGeometry();
       if (!rings || !rings.length) continue;
 
-      // Convert outer ring to lon/lat and check bbox overlap
       const ring = rings[0];
       if (ring.length < 3) continue;
       let minLon = 999, maxLon = -999, minLat = 999, maxLat = -999;
@@ -85,15 +86,12 @@ async function fetchOvertureBuildings(s, w, n, e) {
       }
       if (maxLon < w || minLon > e || maxLat < s || minLat > n) continue;
 
-      // Deduplicate buildings split across adjacent tiles by centroid
       const key = `${((minLat + maxLat) * 5e4) | 0}_${((minLon + maxLon) * 5e4) | 0}`;
       if (seenKeys.has(key)) continue;
       seenKeys.add(key);
 
       const props = feat.properties || {};
-      const tags = {
-        building: props.class || props.subtype || 'yes',
-      };
+      const tags = { building: props.class || props.subtype || 'yes' };
       if (props.height) tags.height = String(props.height);
       if (props.num_floors) tags['building:levels'] = String(props.num_floors);
       if (props.facade_material) tags['building:material'] = String(props.facade_material);
@@ -114,61 +112,64 @@ async function fetchOvertureBuildings(s, w, n, e) {
   return { elements, buildingCount };
 }
 
-function filterOsmElements(elements, includeBuildings) {
-  const nodes = new Map();
-  const keptWays = [];
-  const keptNodes = [];
-  const usedNodeIds = new Set();
+async function fetchOvertureRoads(s, w, n, e) {
+  const z = 14;
+  const [tx0, ty0] = lonLatToTile(w, n, z);
+  const [tx1, ty1] = lonLatToTile(e, s, z);
 
-  for (const el of elements || []) {
-    if (el.type === 'node') {
-      nodes.set(el.id, el);
-      if (el.tags && el.tags.natural === 'tree') {
-        keptNodes.push({ type: 'node', id: el.id, lat: el.lat, lon: el.lon, tags: { natural: 'tree' } });
-      }
-    } else if (el.type === 'way' && el.tags) {
-      const t = el.tags;
-      const isBld = Boolean(t.building);
-      if (isBld && !includeBuildings) continue;
-      const keep = isBld || t.highway || t.leisure === 'park' || t.leisure === 'garden' ||
-        t.landuse === 'grass' || t.landuse === 'recreation_ground' || t.natural === 'water' || t.waterway;
-      if (keep && Array.isArray(el.nodes) && el.nodes.length >= 2) {
-        const slimTags = {};
-        for (const k of ['building', 'height', 'building:levels', 'building:material', 'building:colour', 'roof:shape', 'shop', 'highway', 'leisure', 'landuse', 'natural', 'waterway']) {
-          if (t[k] !== undefined) slimTags[k] = t[k];
-        }
-        keptWays.push({ type: 'way', id: el.id, nodes: el.nodes, tags: slimTags });
-        for (const nid of el.nodes) usedNodeIds.add(nid);
-      }
+  const elements = [];
+  let nextNodeId = -5000000;
+  let nextWayId = -6000000;
+  let roadCount = 0;
+
+  const tileCoords = [];
+  for (let ty = Math.min(ty0, ty1); ty <= Math.max(ty0, ty1); ty++) {
+    for (let tx = Math.min(tx0, tx1); tx <= Math.max(tx0, tx1); tx++) {
+      tileCoords.push([tx, ty]);
     }
   }
 
-  for (const nid of usedNodeIds) {
-    const nd = nodes.get(nid);
-    if (nd) keptNodes.push({ type: 'node', id: nd.id, lat: nd.lat, lon: nd.lon });
-  }
-  return [...keptNodes, ...keptWays];
-}
+  await Promise.all(tileCoords.map(async ([tx, ty]) => {
+    const res = await pmRoads.getZxy(z, tx, ty);
+    if (!res || !res.data) return;
+    const raw = await gunzipIfNeeded(res.data);
+    const vt = new VectorTile(new PbfReader(raw));
+    const layer = vt.layers.segment || vt.layers.transportation || Object.values(vt.layers)[0];
+    if (!layer) return;
 
-async function fetchOsmRoadsAndExtras(s, w, n, e) {
-  const mapUrl = `https://api.openstreetmap.org/api/0.6/map.json?bbox=${w.toFixed(6)},${s.toFixed(6)},${e.toFixed(6)},${n.toFixed(6)}`;
-  const ql = `[out:json][timeout:12];(way["highway"](${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)});way["building"](${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)});node["natural"="tree"](${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)}););out body;>;out skel qt;`;
-  const candidates = [
-    mapUrl,
-    `https://maps.mail.ru/osm/tools/overpass/api/interpreter?data=${encodeURIComponent(ql)}`,
-  ];
-  for (const u of candidates) {
-    try {
-      const res = await fetch(u, {
-        headers: { 'User-Agent': UA, 'Accept': 'application/json' },
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!res.ok) continue;
-      const raw = await res.json();
-      if (raw && Array.isArray(raw.elements)) return raw.elements;
-    } catch (_) {}
-  }
-  return [];
+    for (let i = 0; i < layer.length; i++) {
+      const feat = layer.feature(i);
+      if (feat.type !== 2) continue; // LineStrings only
+      const props = feat.properties || {};
+      if (props.subtype && props.subtype !== 'road') continue;
+      const cls = String(props.class || 'residential');
+
+      const lines = feat.loadGeometry();
+      for (const line of lines) {
+        if (line.length < 2) continue;
+        let minLon = 999, maxLon = -999, minLat = 999, maxLat = -999;
+        const coords = [];
+        for (const pt of line) {
+          const [lon, lat] = tilePixelToLonLat(pt.x, pt.y, feat.extent, tx, ty, z);
+          if (lon < minLon) minLon = lon; if (lon > maxLon) maxLon = lon;
+          if (lat < minLat) minLat = lat; if (lat > maxLat) maxLat = lat;
+          coords.push([lat, lon]);
+        }
+        if (maxLon < w || minLon > e || maxLat < s || minLat > n) continue;
+
+        const nodeIds = [];
+        for (const [lat, lon] of coords) {
+          const nid = nextNodeId--;
+          elements.push({ type: 'node', id: nid, lat, lon });
+          nodeIds.push(nid);
+        }
+        elements.push({ type: 'way', id: nextWayId--, nodes: nodeIds, tags: { highway: cls } });
+        roadCount++;
+      }
+    }
+  }));
+
+  return { elements, roadCount };
 }
 
 export async function onRequestGet({ request }) {
@@ -193,20 +194,17 @@ export async function onRequestGet({ request }) {
     return Response.json({ error: 'Missing lat/lon' }, { status: 400 });
   }
 
-  const dLat = 0.00066;
-  const dLon = 0.00058 / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+  // Huge ~250m x 250m real-world neighborhood box!
+  const dLat = 0.00112;
+  const dLon = 0.00112 / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
   const s = lat - dLat, n = lat + dLat, w = lon - dLon, e = lon + dLon;
 
-  // Fetch Overture Maps 2.5B+ global buildings AND OSM roads/parks/trees in parallel!
-  const [overtureRes, osmRaw] = await Promise.all([
+  const [bRes, rRes] = await Promise.all([
     fetchOvertureBuildings(s, w, n, e).catch(() => ({ elements: [], buildingCount: 0 })),
-    fetchOsmRoadsAndExtras(s, w, n, e).catch(() => []),
+    fetchOvertureRoads(s, w, n, e).catch(() => ({ elements: [], roadCount: 0 })),
   ]);
 
-  const useOverture = overtureRes.buildingCount > 0;
-  const osmElements = filterOsmElements(osmRaw, !useOverture);
-  const combined = useOverture ? [...osmElements, ...overtureRes.elements] : osmElements;
-
+  const combined = [...rRes.elements, ...bRes.elements];
   if (combined.length === 0) {
     return Response.json({ error: 'No map geometry found at this location' }, { status: 404 });
   }
@@ -214,8 +212,8 @@ export async function onRequestGet({ request }) {
   return new Response(JSON.stringify({ elements: combined }), {
     headers: {
       'Content-Type': 'application/json',
-      'Cache-Control': useOverture ? 'public, max-age=86400' : 'no-store',
-      'X-Building-Source': useOverture ? `overture-2026-12-16.0 (${overtureRes.buildingCount})` : 'osm-fallback',
+      'Cache-Control': bRes.buildingCount > 0 ? 'public, max-age=86400' : 'no-store',
+      'X-Building-Source': `overture-2026-12-16.0 (b:${bRes.buildingCount}, r:${rRes.roadCount})`,
     },
   });
 }
