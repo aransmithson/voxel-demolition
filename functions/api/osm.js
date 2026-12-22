@@ -214,7 +214,7 @@ export async function onRequestGet({ request }) {
   return new Response(JSON.stringify({ elements: combined }), {
     headers: {
       'Content-Type': 'application/json',
-      'Cache-Control': 'public, max-age=86400',
+      'Cache-Control': useOverture ? 'public, max-age=86400' : 'no-store',
       'X-Building-Source': useOverture ? `overture-2026-12-16.0 (${overtureRes.buildingCount})` : 'osm-fallback',
     },
   });
