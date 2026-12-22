@@ -5,8 +5,7 @@
 //   2. OpenStreetMap cgimap API (/api/0.6/map.json) for real roads, sidewalks, parks, water & trees.
 import { PMTiles } from 'pmtiles';
 import { VectorTile } from '@mapbox/vector-tile';
-import * as pbfMod from 'pbf';
-const Pbf = pbfMod.default || pbfMod.Pbf || pbfMod;
+import { PbfReader } from 'pbf';
 
 const UA = 'VoxelDemolitionSandbox/1.0 (+https://voxel-demolition.pages.dev)';
 const OVERTURE_PMTILES_URL = 'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/2026-12-16.0/buildings.pmtiles';
@@ -63,7 +62,7 @@ async function fetchOvertureBuildings(s, w, n, e) {
     const res = await pmArchive.getZxy(z, tx, ty);
     if (!res || !res.data) return;
     const raw = await gunzipIfNeeded(res.data);
-    const vt = new VectorTile(new Pbf(raw));
+    const vt = new VectorTile(new PbfReader(raw));
     const layer = vt.layers.building || vt.layers.buildings || Object.values(vt.layers)[0];
     if (!layer) return;
 
