@@ -139,9 +139,9 @@
       <div class="flex flex-col gap-1">
         <div class="flex justify-between text-[11px]">
           <span class="text-slate-300">Artillery Charge</span>
-          <span id="lbl-power" class="mono text-sky-300">34 m/s</span>
+          <span id="lbl-power" class="mono text-sky-300">42 m/s</span>
         </div>
-        <input id="rng-power" type="range" min="16" max="68" step="1" value="34" class="w-full" />
+        <input id="rng-power" type="range" min="20" max="90" step="1" value="42" class="w-full" />
       </div>
 
       <div class="flex flex-col gap-1">
@@ -221,7 +221,7 @@
     // =========================================================================
     const VOXEL_SIZE = 0.09;
     const HALF_VOXEL = VOXEL_SIZE * 0.5;
-    const WX = 288, WY = 144, WZ = 288;
+    const WX = 320, WY = 144, WZ = 384;
     const CH = 16;
     const NCX = WX / CH, NCY = WY / CH, NCZ = WZ / CH;
     const MAX_CELLS = WX * WY * WZ;
@@ -280,12 +280,12 @@
     const WEAPONS = [
       { id: 0, type: 'rocket',    name: 'Bazooka',        hint: 'HE Bazooka — Fast direct-fire shoulder rocket', speed: 40, gravity: 3.5,  radius: 1.15, pen: 0,   cluster: false, recoil: 1.0,  shake: 0.22, reload: 0.28, color: 0xff8c24 },
       { id: 1, type: 'shotgun',   name: 'Shotgun',        hint: 'Breacher Shotgun — 12-pellet spread that shatters glass windows & chips walls', speed: 0,  gravity: 0,    radius: 0,    pen: 0,   cluster: false, recoil: 1.25, shake: 0.14, reload: 0.34, color: 0xfde047 },
-      { id: 2, type: 'artillery', name: 'Artillery',      hint: 'Artillery Howitzer — Manual elevation + live arc · Scroll or [ / ] to adjust charge', speed: 34, gravity: 18.0, radius: 1.95, pen: 0,   cluster: false, recoil: 1.60, shake: 0.42, reload: 0.65, color: 0xf97316 },
-      { id: 3, type: 'guided',    name: 'Guided Missile', hint: 'Laser-Guided Missile — Steers manually toward your crosshair while in flight!', speed: 24, gravity: 0.0,  radius: 1.55, pen: 0,   cluster: false, recoil: 1.15, shake: 0.32, reload: 0.60, color: 0x38bdf8 },
-      { id: 4, type: 'artillery', name: 'Cluster Missile',hint: 'Long-Range Cluster — Arcing shell that splits into 8 bomblets over the town', speed: 34, gravity: 18.0, radius: 0.95, pen: 0,   cluster: true,  recoil: 1.35, shake: 0.26, reload: 0.70, color: 0xf43f5e },
-      { id: 5, type: 'rocket',    name: 'Bunker Buster',  hint: 'Bunker Buster — Drills through outer walls before detonating inside rooms', speed: 54, gravity: 1.5,  radius: 1.25, pen: 6.0, cluster: false, recoil: 1.15, shake: 0.26, reload: 0.38, color: 0x60a5fa },
-      { id: 6, type: 'c4',        name: 'Sticky C4',      hint: 'Sticky C4 — Plant up close, then press [F] to detonate from a distance', speed: 0,  gravity: 0,    radius: 1.75, pen: 0,   cluster: false, recoil: 0.30, shake: 0.36, reload: 0.22, color: 0xef4444 },
-      { id: 7, type: 'artillery', name: 'Heavy Siege',    hint: 'Heavy Siege Mortar — Massive long-range warhead that levels whole blocks', speed: 32, gravity: 18.0, radius: 2.55, pen: 0,   cluster: false, recoil: 1.85, shake: 0.52, reload: 0.85, color: 0xfacc15 },
+      { id: 2, type: 'artillery', name: 'Artillery',      hint: 'Artillery Howitzer — Manual elevation + live arc · Scroll or [ / ] to adjust charge', speed: 42, gravity: 18.0, radius: 2.15, pen: 0,   cluster: false, recoil: 1.60, shake: 0.42, reload: 0.65, color: 0xf97316 },
+      { id: 3, type: 'guided',    name: 'Guided Missile', hint: 'Laser-Guided Missile — Steers manually toward your crosshair while in flight!', speed: 28, gravity: 0.0,  radius: 1.65, pen: 0,   cluster: false, recoil: 1.15, shake: 0.32, reload: 0.60, color: 0x38bdf8 },
+      { id: 4, type: 'artillery', name: 'Cluster Missile',hint: 'Long-Range Cluster — Arcing shell that splits into 8 bomblets over the town', speed: 42, gravity: 18.0, radius: 1.05, pen: 0,   cluster: true,  recoil: 1.35, shake: 0.26, reload: 0.70, color: 0xf43f5e },
+      { id: 5, type: 'rocket',    name: 'Bunker Buster',  hint: 'Bunker Buster — Drills through outer walls before detonating inside rooms', speed: 58, gravity: 1.5,  radius: 1.35, pen: 6.0, cluster: false, recoil: 1.15, shake: 0.26, reload: 0.38, color: 0x60a5fa },
+      { id: 6, type: 'c4',        name: 'Sticky C4',      hint: 'Sticky C4 — Plant up close, then press [F] to detonate from a distance', speed: 0,  gravity: 0,    radius: 1.85, pen: 0,   cluster: false, recoil: 0.30, shake: 0.36, reload: 0.22, color: 0xef4444 },
+      { id: 7, type: 'artillery', name: 'Heavy Siege',    hint: 'Heavy Siege Mortar — Massive long-range warhead that levels whole blocks', speed: 40, gravity: 18.0, radius: 2.75, pen: 0,   cluster: false, recoil: 1.85, shake: 0.52, reload: 0.85, color: 0xfacc15 },
     ];
 
     const grid = new Uint8Array(MAX_CELLS);
@@ -301,7 +301,7 @@
     let collapseDirty = false;
     let shotsFired = 0;
     let gravityVal = -26.0;
-    let artilleryPower = 34;
+    let artilleryPower = 42;
     let currentSeed = 1337;
     let atArtilleryRange = true;
 
@@ -502,7 +502,7 @@
     scene.background = new THREE.Color(0x9bd2f5);
     scene.fog = new THREE.FogExp2(0xc4e3f7, 0.0065);
 
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.05, 320);
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.05, 420);
     camera.rotation.order = 'YXZ';
     scene.add(camera);
 
@@ -516,9 +516,9 @@
       vertexShader: `varying vec3 vW; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
       fragmentShader: `uniform vec3 topColor; uniform vec3 bottomColor; varying vec3 vW; void main(){ float h = clamp(normalize(vW).y * 1.35 + 0.06, 0.0, 1.0); gl_FragColor = vec4(mix(bottomColor, topColor, pow(h, 0.58)), 1.0); }`
     });
-    scene.add(new THREE.Mesh(new THREE.SphereGeometry(240, 20, 14), skyMat));
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(320, 20, 14), skyMat));
 
-    scene.fog = new THREE.FogExp2(0xd8a382, 0.0052);
+    scene.fog = new THREE.FogExp2(0xd8a382, 0.0032);
     scene.add(new THREE.HemisphereLight(0xffdfc2, 0x3d3540, 1.05));
 
     const sunLight = new THREE.DirectionalLight(0xffd29e, 2.0);
@@ -526,8 +526,8 @@
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 120;
-    const sd = 28;
+    sunLight.shadow.camera.far = 140;
+    const sd = 34;
     sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
     sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
     sunLight.shadow.bias = -0.0005;
@@ -535,7 +535,7 @@
 
     // Desert / Vegas valley surrounding ground
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(420, 420),
+      new THREE.PlaneGeometry(520, 520),
       new THREE.MeshStandardMaterial({ color: 0x8f7a62, roughness: 0.96, metalness: 0.02 })
     );
     ground.rotation.x = -Math.PI / 2;
@@ -543,34 +543,36 @@
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Fixed Artillery Concrete Firing Pad & Sandbag Emplacement at z = 28m
-    const ARTY_POS = new THREE.Vector3(0, 0.35, 28);
+    // Fixed Artillery Raised Concrete Ridge & Sandbag Emplacement far back at z = 54m
+    const ARTY_POS = new THREE.Vector3(0, 1.25, 54);
     const artyPad = new THREE.Group();
-    const padSlab = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.35, 4.6), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 }));
-    padSlab.position.set(0, 0.175, 0); padSlab.receiveShadow = true; artyPad.add(padSlab);
+    const mound = new THREE.Mesh(new THREE.BoxGeometry(9.0, 1.0, 8.0), new THREE.MeshStandardMaterial({ color: 0x7c6954, roughness: 0.96 }));
+    mound.position.set(0, 0.5, 0); mound.receiveShadow = true; artyPad.add(mound);
+    const padSlab = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.25, 5.2), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 }));
+    padSlab.position.set(0, 1.125, 0); padSlab.receiveShadow = true; artyPad.add(padSlab);
     const sandMat = new THREE.MeshStandardMaterial({ color: 0xb8a37e, roughness: 0.95 });
     for (let i = -3; i <= 3; i++) {
-      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.36, 0.45), sandMat);
-      bag.position.set(i * 0.7, 0.52, -2.05); bag.castShadow = true; bag.receiveShadow = true;
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 0.48), sandMat);
+      bag.position.set(i * 0.78, 1.46, -2.3); bag.castShadow = true; bag.receiveShadow = true;
       artyPad.add(bag);
     }
     artyPad.position.set(ARTY_POS.x, 0, ARTY_POS.z);
     scene.add(artyPad);
 
-    // Approach road extending out to the distant artillery firing line
+    // Approach road extending out from the Vegas Strip to the distant Artillery Ridge
     const approachRoad = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.2, 85),
-      new THREE.MeshStandardMaterial({ color: 0x3b3f46, roughness: 0.94 })
+      new THREE.PlaneGeometry(6.2, 110),
+      new THREE.MeshStandardMaterial({ color: 0x343840, roughness: 0.94 })
     );
     approachRoad.rotation.x = -Math.PI / 2;
-    approachRoad.position.set(0, 0.001, 52);
+    approachRoad.position.set(0, 0.001, 68);
     approachRoad.receiveShadow = true;
     scene.add(approachRoad);
 
-    // Range markers at 20m, 30m, 40m
-    for (const rz of [20, 30, 40]) {
+    // Range markers at 25m, 35m, 45m
+    for (const rz of [25, 35, 45]) {
       const strip = new THREE.Mesh(
-        new THREE.PlaneGeometry(4.2, 0.14),
+        new THREE.PlaneGeometry(6.2, 0.16),
         new THREE.MeshBasicMaterial({ color: 0xeab308 })
       );
       strip.rotation.x = -Math.PI / 2;
@@ -866,42 +868,50 @@
       const rint = (a, b) => a + Math.floor(rng() * (b - a + 1));
       const pick = (arr) => arr[Math.floor(rng() * arr.length)];
 
-      const midX = WX >> 1; // 144
-      const midZ = WZ >> 1; // 144
-      const roadHalf = 26;  // Wide Las Vegas Boulevard: 118..169
-      const crossHalf = 18; // Cross street: 126..161
-      const walkW = 12;     // Wide casino promenades
-      const leftFront = midX - roadHalf - walkW - 1;  // 105
-      const rightFront = midX + roadHalf + walkW;     // 182
-      const northFront = midZ - crossHalf - walkW - 1;// 113
-      const southFront = midZ + crossHalf + walkW;    // 174
+      const midX = WX >> 1; // 160
+      const crossZ1 = 132;  // North Cross Street
+      const crossZ2 = 252;  // South Cross Street
+      const roadHalf = 34;  // Wide 6-lane Las Vegas Boulevard: 126..193
+      const crossHalf = 16; // Cross streets
+      const walkW = 14;     // Wide casino promenades
+      const leftFront = midX - roadHalf - walkW - 1;  // 111
+      const rightFront = midX + roadHalf + walkW;     // 208
       const zMin = 8, zMax = WZ - 8;
       const xMin = 8, xMax = WX - 8;
 
-      // 1. Wide Las Vegas Blvd + Cross Street + Landscaped Center Median
+      // 1. Wide 6-lane Las Vegas Blvd + 2 Cross Streets + Central Palm Median
       for (let z = zMin; z <= zMax; z++) {
         for (let x = xMin; x <= xMax; x++) {
           const inMainRoad = x >= midX - roadHalf && x < midX + roadHalf;
-          const inCrossRoad = z >= midZ - crossHalf && z < midZ + crossHalf;
-          const inMedian = inMainRoad && !inCrossRoad && Math.abs(x - midX) <= 3 && Math.abs(z - midZ) > crossHalf + 12;
+          const inCross1 = z >= crossZ1 - crossHalf && z < crossZ1 + crossHalf;
+          const inCross2 = z >= crossZ2 - crossHalf && z < crossZ2 + crossHalf;
+          const inCrossRoad = inCross1 || inCross2;
+          const nearCross = Math.abs(z - crossZ1) <= crossHalf + 12 || Math.abs(z - crossZ2) <= crossHalf + 12;
+          const inMedian = inMainRoad && !nearCross && Math.abs(x - midX) <= 4;
           const inMainWalk = !inMainRoad && x >= midX - roadHalf - walkW && x < midX + roadHalf + walkW;
-          const inCrossWalk = !inCrossRoad && z >= midZ - crossHalf - walkW && z < midZ + crossHalf + walkW;
+          const inCrossWalk = !inCrossRoad && (
+            (z >= crossZ1 - crossHalf - walkW && z < crossZ1 + crossHalf + walkW) ||
+            (z >= crossZ2 - crossHalf - walkW && z < crossZ2 + crossHalf + walkW)
+          );
 
           if (inMedian) {
-            const curb = Math.abs(x - midX) === 3;
+            const curb = Math.abs(x - midX) === 4;
             setVoxel(x, 0, z, curb ? MAT.MARBLE : MAT.STONE);
             setVoxel(x, 1, z, curb ? MAT.MARBLE : MAT.AWNING_GREEN);
           } else if (inMainRoad || inCrossRoad) {
             const intersection = inMainRoad && inCrossRoad;
-            const laneL = inMainRoad && !inCrossRoad && (x === midX - 14) && (z % 18 < 9);
-            const laneR = inMainRoad && !inCrossRoad && (x === midX + 14) && (z % 18 < 9);
-            const crossCenter = inCrossRoad && !inMainRoad && (z === midZ - 1 || z === midZ) && (x % 18 < 9);
-            const zebraN = inMainRoad && (z >= midZ - crossHalf - 10 && z <= midZ - crossHalf - 2) && (((x >> 1) & 1) === 0);
-            const zebraS = inMainRoad && (z >= midZ + crossHalf + 2 && z <= midZ + crossHalf + 10) && (((x >> 1) & 1) === 0);
-            const isMark = !intersection && (laneL || laneR || crossCenter || zebraN || zebraS);
+            const laneL1 = inMainRoad && !inCrossRoad && (x === midX - 14 || x === midX - 24) && (z % 18 < 9);
+            const laneR1 = inMainRoad && !inCrossRoad && (x === midX + 14 || x === midX + 24) && (z % 18 < 9);
+            const crossCenter = inCrossRoad && !inMainRoad && (z === crossZ1 || z === crossZ2) && (x % 18 < 9);
+            const zebra = inMainRoad && !inCrossRoad && (
+              (Math.abs(z - crossZ1) >= crossHalf + 2 && Math.abs(z - crossZ1) <= crossHalf + 9) ||
+              (Math.abs(z - crossZ2) >= crossHalf + 2 && Math.abs(z - crossZ2) <= crossHalf + 9)
+            ) && (((x >> 1) & 1) === 0);
+            const isMark = !intersection && (laneL1 || laneR1 || crossCenter || zebra);
             setVoxel(x, 0, z, isMark ? MAT.PLASTER : MAT.ASPHALT);
           } else if (inMainWalk || inCrossWalk) {
-            const nearRoad = (x >= midX - roadHalf - 2 && x < midX + roadHalf + 2) || (z >= midZ - crossHalf - 2 && z < midZ + crossHalf + 2);
+            const nearRoad = (x >= midX - roadHalf - 2 && x < midX + roadHalf + 2) ||
+              Math.abs(z - crossZ1) <= crossHalf + 2 || Math.abs(z - crossZ2) <= crossHalf + 2;
             const mat = nearRoad ? MAT.MARBLE : MAT.CONCRETE;
             setVoxel(x, 0, z, mat);
             setVoxel(x, 1, z, mat);
@@ -910,37 +920,39 @@
       }
 
       // 2. Iconic Vegas Strip Landmarks!
-      // A) Mini Eiffel Tower (Paris Las Vegas) prominently at the front-right entrance of the Strip!
-      buildEiffelTower(rightFront + 22, zMax - 32);
+      // A) Mini Eiffel Tower (Paris Las Vegas) prominently at the front-right Strip entrance!
+      buildEiffelTower(rightFront + 22, zMax - 34);
 
-      // B) Luxor-style Obsidian & Gold Pyramid Casino on the back-left corner!
-      buildPyramidCasino(leftFront - 32, northFront - 34, 28);
+      // B) Luxor-style Obsidian & Gold Pyramid Casino on the mid-left corner!
+      buildPyramidCasino(leftFront - 32, crossZ1 - crossHalf - walkW - 32, 28);
 
-      // 3. BIG Casino Resort Towers & Hotels lining all 4 Strip blocks!
+      // 3. SIX full Vegas Strip city blocks of BIG Casino Resort Towers!
       let waterTowerBuilt = false;
       const zRanges = [
-        [zMin + 6, northFront - 4],
-        [southFront + 4, zMax - 6],
+        [zMin + 6, crossZ1 - crossHalf - walkW - 4],
+        [crossZ1 + crossHalf + walkW + 4, crossZ2 - crossHalf - walkW - 4],
+        [crossZ2 + crossHalf + walkW + 4, zMax - 6],
       ];
 
-      for (const [zr0, zr1] of zRanges) {
+      for (let bi = 0; bi < zRanges.length; bi++) {
+        const [zr0, zr1] = zRanges[bi];
         for (const side of [-1, 1]) {
           let z = zr0;
-          while (z < zr1 - 26) {
-            // Skip slots occupied by Eiffel Tower (right-south front) and Pyramid (left-north)
-            if (side === 1 && zr0 === zRanges[1][0] && z > zMax - 62) { break; }
-            if (side === -1 && zr0 === zRanges[0][0] && z > northFront - 68) { break; }
+          while (z < zr1 - 24) {
+            // Skip slots occupied by Eiffel Tower (right-front) and Pyramid (left-back)
+            if (side === 1 && bi === 2 && z > zMax - 64) break;
+            if (side === -1 && bi === 0 && z > zr1 - 66) break;
 
             const width = Math.min(rint(34, 48), zr1 - z);
             if (width < 24) break;
-            const depth = rint(40, 56);
-            const stories = rint(4, 6); // BIG 4-to-6 story Vegas casino skyscrapers!
+            const depth = rint(42, 58);
+            const stories = rint(4, 6);
             const storyH = rint(14, 16);
             const palette = pick(VEGAS_PALETTES);
             const xFront = side < 0 ? leftFront : rightFront;
 
-            // Put the Rooftop Water Tower on the first big brick/plaster hotel on the left-south block!
-            const putWaterTower = !waterTowerBuilt && side === -1 && zr0 === zRanges[1][0];
+            // Put the Rooftop Water Tower on the front-left hotel facing the Artillery Pad!
+            const putWaterTower = !waterTowerBuilt && side === -1 && bi === 2;
             buildCasinoTower({
               xFront, dir: side, z0: z, width, depth, stories: putWaterTower ? 4 : stories,
               storyH, palette, waterTower: putWaterTower, rng, rint
@@ -955,9 +967,9 @@
           }
 
           // Second row of tall backdrop hotels behind the Strip
-          const outerX = side < 0 ? leftFront - 62 : rightFront + 62;
-          if (outerX > 28 && outerX < WX - 28) {
-            const w2 = Math.min(40, zr1 - zr0 - 10);
+          const outerX = side < 0 ? leftFront - 64 : rightFront + 64;
+          if (outerX > 30 && outerX < WX - 30) {
+            const w2 = Math.min(44, zr1 - zr0 - 10);
             if (w2 >= 26) {
               buildCasinoTower({
                 xFront: outerX, dir: side, z0: zr0 + 4, width: w2, depth: 30,
@@ -968,16 +980,16 @@
         }
       }
 
-      // 4. Palm trees on the central Vegas median, glowing Strip lamps & parked cars
+      // 4. Palm trees on the wide central Vegas median, glowing Strip lamps & parked cars
       for (const [zr0, zr1] of zRanges) {
-        for (let z = zr0 + 14; z < zr1 - 12; z += 34) {
+        for (let z = zr0 + 12; z < zr1 - 10; z += 32) {
           placePalmTree(midX - 1, z);
           placeLamp(midX - roadHalf - 4, z, 1);
-          placeLamp(midX + roadHalf + 3, z + 16 < zr1 - 6 ? z + 16 : z, -1);
+          placeLamp(midX + roadHalf + 3, z + 15 < zr1 - 6 ? z + 15 : z, -1);
         }
-        for (let z = zr0 + 14; z < zr1 - 24; z += rint(36, 48)) {
-          if (rng() < 0.8) placeCar(midX - roadHalf + 2, z, pick(CAR_MATS), rng() < 0.3);
-          if (rng() < 0.8) placeCar(midX + roadHalf - 13, z + 12 < zr1 - 22 ? z + 12 : z, pick(CAR_MATS), rng() < 0.3);
+        for (let z = zr0 + 10; z < zr1 - 24; z += rint(32, 44)) {
+          if (rng() < 0.82) placeCar(midX - roadHalf + 3, z, pick(CAR_MATS), rng() < 0.3);
+          if (rng() < 0.82) placeCar(midX + roadHalf - 14, z + 12 < zr1 - 22 ? z + 12 : z, pick(CAR_MATS), rng() < 0.3);
         }
       }
     }
@@ -1261,9 +1273,9 @@
       player.vel.set(0, 0, 0);
       if (toRange) {
         player.pos.copy(ARTY_POS);
-        player.yaw = 0; player.pitch = 0.28;
+        player.yaw = 0; player.pitch = 0.24;
       } else {
-        player.pos.set(0, 0.25, 11.4); // Grounded right on Las Vegas Blvd
+        player.pos.set(0, 0.25, 16.0); // Grounded right on the wide Las Vegas Blvd
         player.yaw = 0; player.pitch = 0.10;
       }
       document.getElementById('btn-vantage').textContent = toRange ? 'Walk Strip [V]' : 'Artillery Pad [V]';
@@ -1449,7 +1461,7 @@
     }
 
     // Ballistic arc preview + impact ring for manual Artillery aiming!
-    const ARC_PTS = 48;
+    const ARC_PTS = 64;
     const arcPositions = new Float32Array(ARC_PTS * 3);
     const arcGeo = new THREE.BufferGeometry();
     arcGeo.setAttribute('position', new THREE.BufferAttribute(arcPositions, 3));
@@ -1482,7 +1494,7 @@
     // 7B. PIP PROJECTILE CHASE & IMPACT ORBIT MINI-CAM
     // =========================================================================
     const PIP_W = 340, PIP_H = 210;
-    const chaseCam = new THREE.PerspectiveCamera(58, PIP_W / PIP_H, 0.05, 320);
+    const chaseCam = new THREE.PerspectiveCamera(58, PIP_W / PIP_H, 0.05, 420);
     const pipFrame = document.getElementById('pip-frame');
     const pipLabel = document.getElementById('pip-label');
     const pipDot = document.getElementById('pip-dot');
@@ -2032,7 +2044,7 @@
     renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 
     function setArtilleryPower(val) {
-      artilleryPower = Math.max(16, Math.min(68, Math.round(val)));
+      artilleryPower = Math.max(20, Math.min(90, Math.round(val)));
       document.getElementById('rng-power').value = artilleryPower;
       document.getElementById('lbl-power').textContent = `${artilleryPower} m/s`;
     }
