@@ -1883,15 +1883,45 @@
       return 0;
     }
 
+    const artyImpactPos = new THREE.Vector3(0, 0.1, 0);
+    const artyCamPos = new THREE.Vector3(0, 28, 54);
+    const artyCamLook = new THREE.Vector3(0, 1.0, 0);
+    let artyCamSnap = true;
+
+    function getArtilleryMuzzlePos(out = new THREE.Vector3()) {
+      return out.set(ARTY_POS.x, ARTY_POS.y + PLAYER_EYE, ARTY_POS.z);
+    }
+
     function updatePlayer(dt) {
-      // Lock player to the fixed Artillery concrete emplacement when manning Artillery!
+      // Lock player to the fixed Artillery emplacement and elevate camera to spotter view so ground reticle is clearly visible!
       if (selectedWeapon === 2) {
         player.pos.copy(ARTY_POS);
         player.smoothY = ARTY_POS.y;
         player.vel.set(0, 0, 0);
         player.onGround = true;
-        camera.position.set(player.pos.x, player.pos.y + PLAYER_EYE, player.pos.z);
-        camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+
+        const targetX = artyImpactPos.x;
+        const targetY = Math.max(0.2, artyImpactPos.y);
+        const targetZ = artyImpactPos.z;
+        const desiredPos = new THREE.Vector3(
+          THREE.MathUtils.lerp(ARTY_POS.x, targetX, 0.42),
+          28.0,
+          THREE.MathUtils.lerp(ARTY_POS.z + 4.0, targetZ + 38.0, 0.48)
+        );
+        const desiredLook = new THREE.Vector3(targetX, targetY, targetZ);
+
+        if (artyCamSnap) {
+          artyCamPos.copy(desiredPos);
+          artyCamLook.copy(desiredLook);
+          artyCamSnap = false;
+        } else {
+          const k = Math.min(1, 7.5 * dt);
+          artyCamPos.lerp(desiredPos, k);
+          artyCamLook.lerp(desiredLook, k);
+        }
+
+        camera.position.copy(artyCamPos);
+        camera.lookAt(artyCamLook);
         return;
       }
 
@@ -2188,13 +2218,30 @@
     arcLine.frustumCulled = false;
     scene.add(arcLine);
 
-    const impactRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.45, 0.75, 28),
-      new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
+    const impactRing = new THREE.Group();
+    const ringOuter = new THREE.Mesh(
+      new THREE.RingGeometry(0.82, 1.0, 36),
+      new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthTest: false, depthWrite: false })
     );
-    impactRing.rotation.x = -Math.PI / 2;
+    ringOuter.rotation.x = -Math.PI / 2;
+    const ringInner = new THREE.Mesh(
+      new THREE.RingGeometry(0.16, 0.28, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false, depthWrite: false })
+    );
+    ringInner.rotation.x = -Math.PI / 2;
+    const crossMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+    const crossH = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.09), crossMat);
+    crossH.rotation.x = -Math.PI / 2;
+    const crossV = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 2.2), crossMat);
+    crossV.rotation.x = -Math.PI / 2;
+    const beacon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.035, 0.035, 2.4, 8),
+      new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false })
+    );
+    beacon.position.y = 1.2;
+    impactRing.add(ringOuter, ringInner, crossH, crossV, beacon);
     impactRing.visible = false;
-    impactRing.renderOrder = 4;
+    impactRing.renderOrder = 10;
     scene.add(impactRing);
 
     // Laser designator dot for Guided Missile manual steering
@@ -2465,6 +2512,11 @@
     let cameraShake = 0;
 
     function getAimDir(out = new THREE.Vector3()) {
+      if (selectedWeapon === 2) {
+        const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+        const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+        return out.set(-sy * cp, sp, -cy * cp).normalize();
+      }
       raycaster.setFromCamera(mouseNDC, camera);
       out.copy(raycaster.ray.direction).normalize();
       return out;
@@ -2736,7 +2788,8 @@
       playLaunchSFX(isArty ? 82 : 145, isArty);
       if (isArty) cameraShake = Math.min(0.45, Math.max(cameraShake, 0.22));
 
-      const startPos = camera.position.clone().addScaledVector(dir, 0.65);
+      const launchBase = (selectedWeapon === 2) ? getArtilleryMuzzlePos() : camera.position;
+      const startPos = launchBase.clone().addScaledVector(dir, 0.65);
       const geo = isArty ? shellGeo : rocketGeo;
       const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: w.color }));
       mesh.position.copy(startPos);
@@ -2763,7 +2816,8 @@
       if (w.type === 'artillery') {
         arcLine.visible = true;
         laserDot.visible = false;
-        const start = camera.position.clone().addScaledVector(_aimDir, 0.65);
+        const launchBase = (selectedWeapon === 2) ? getArtilleryMuzzlePos() : camera.position;
+        const start = launchBase.clone().addScaledVector(_aimDir, 0.65);
         let px = start.x, py = start.y, pz = start.z;
         let vx = _aimDir.x * artilleryPower, vy = _aimDir.y * artilleryPower, vz = _aimDir.z * artilleryPower;
         const dtStep = 0.08;
@@ -2785,10 +2839,12 @@
         arcGeo.attributes.position.needsUpdate = true;
         impactRing.visible = hitFound;
         if (hitFound) {
-          impactRing.position.set(hitX, hitY + 0.06, hitZ);
-          impactRing.scale.setScalar(w.radius * 0.7);
+          artyImpactPos.set(hitX, hitY, hitZ);
+          impactRing.position.set(hitX, hitY + 0.08, hitZ);
+          const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.06;
+          impactRing.scale.setScalar(w.radius * 0.85 * pulse);
         }
-        const rng = Math.hypot(hitX - camera.position.x, hitZ - camera.position.z).toFixed(1);
+        const rng = Math.hypot(hitX - launchBase.x, hitZ - launchBase.z).toFixed(1);
         readout.textContent = `ELV ${elevDeg >= 0 ? '+' : ''}${elevDeg}° · CHG ${artilleryPower} m/s · RNG ${rng}m`;
       } else {
         arcLine.visible = false;
@@ -2978,17 +3034,22 @@
       selectedWeapon = idx;
       warheadMat.color.setHex(WEAPONS[idx].color);
       weaponModels.forEach((m, i) => { m.visible = i === idx; });
-      // Position the fixed Artillery cannon centrally like a mounted gun!
+      // Elevated Artillery Spotter view: hide first-person barrel & FPS crosshair so the ground reticle is crystal clear!
+      const crossEl = document.getElementById('crosshair');
       if (idx === 2) {
-        bazooka.position.set(0.12, -0.26, -0.45);
+        bazooka.visible = false;
+        if (crossEl) crossEl.style.display = 'none';
+        artyCamSnap = true;
         teleportVantage(true);
       } else {
+        bazooka.visible = true;
+        if (crossEl) crossEl.style.display = '';
         bazooka.position.set(0.30, -0.25, -0.56);
       }
       const mArty = document.getElementById('m-arty-row');
       if (mArty) mArty.style.display = WEAPONS[idx].type === 'artillery' ? 'flex' : 'none';
       document.getElementById('weapon-hint').textContent = idx === 2
-        ? 'Fixed Artillery Emplacement — Manual elevation + live arc · Scroll or [ / ] to adjust charge'
+        ? 'Artillery Spotter Cam — Right-Drag/Touch to move ground reticle · Scroll or [ / ] to adjust charge'
         : WEAPONS[idx].hint;
       document.querySelectorAll('.wpn-btn').forEach((b, i) => {
         b.className = i === idx
