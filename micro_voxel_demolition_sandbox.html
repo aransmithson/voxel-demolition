@@ -1998,7 +1998,7 @@
     }
 
     function buildPreset(preset, customSeed = null) {
-      grid.fill(0); scorch.fill(0); barrelArmed.fill(0); currentVoxels = 0;
+      clearWorldGrid();
       projectiles.forEach(p => scene.remove(p.mesh)); projectiles.length = 0;
       c4Charges.forEach(c => scene.remove(c.mesh)); c4Charges.length = 0;
       pendingExplosions.length = 0;
