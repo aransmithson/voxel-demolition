@@ -1532,33 +1532,55 @@
           label = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
         } else {
           statusEl.textContent = `Geocoding "${q}" via OpenStreetMap...`;
-          const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, {
-            headers: { 'Accept': 'application/json' }
-          });
-          if (!geoRes.ok) throw new Error('Geocoder unavailable');
-          const geoJson = await geoRes.json();
+          let geoJson = null;
+          try {
+            const pRes = await fetch(`/api/osm?q=${encodeURIComponent(q)}`);
+            if (pRes.ok) geoJson = await pRes.json();
+          } catch (_) {}
+          if (!geoJson) {
+            const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, {
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!geoRes.ok) throw new Error('Geocoder unavailable');
+            geoJson = await geoRes.json();
+          }
           if (!geoJson.length) throw new Error(`Place not found: "${q}"`);
           lat = parseFloat(geoJson[0].lat);
           lon = parseFloat(geoJson[0].lon);
           label = (geoJson[0].display_name || q).split(',').slice(0, 2).join(',');
         }
 
-        const dLat = 0.00066;
-        const dLon = 0.00058 / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
-        const bbox = `${(lat - dLat).toFixed(6)},${(lon - dLon).toFixed(6)},${(lat + dLat).toFixed(6)},${(lon + dLon).toFixed(6)}`;
-        const ql = `[out:json][timeout:18];(way["building"](${bbox});way["highway"](${bbox});way["leisure"~"park|garden"](${bbox});way["natural"="water"](${bbox});node["natural"="tree"](${bbox}););out body;>;out skel qt;`;
-
         let osmData = null, lastErr = null;
-        for (const ep of OVERPASS_ENDPOINTS) {
-          try {
-            statusEl.textContent = `Fetching buildings & streets from OpenStreetMap...`;
-            const res = await fetch(`${ep}?data=${encodeURIComponent(ql)}`, { headers: { 'Accept': 'application/json' } });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            osmData = await res.json();
-            break;
-          } catch (e) { lastErr = e; }
+        // 1. Primary: Same-origin Cloudflare Pages Function (/api/osm -> fast OSM cgimap API)
+        try {
+          statusEl.textContent = 'Fetching real buildings & streets from OpenStreetMap...';
+          const pRes = await fetch(`/api/osm?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`);
+          if (pRes.ok) {
+            const ct = pRes.headers.get('content-type') || '';
+            if (ct.includes('application/json')) {
+              const j = await pRes.json();
+              if (j && Array.isArray(j.elements)) osmData = j;
+            }
+          }
+        } catch (e) { lastErr = e; }
+
+        // 2. Fallback for local file/dev without Pages Functions
+        if (!osmData) {
+          const dLat = 0.00066;
+          const dLon = 0.00058 / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+          const bbox = `${(lat - dLat).toFixed(6)},${(lon - dLon).toFixed(6)},${(lat + dLat).toFixed(6)},${(lon + dLon).toFixed(6)}`;
+          const ql = `[out:json][timeout:18];(way["building"](${bbox});way["highway"](${bbox});way["leisure"~"park|garden"](${bbox});way["natural"="water"](${bbox});node["natural"="tree"](${bbox}););out body;>;out skel qt;`;
+          for (const ep of OVERPASS_ENDPOINTS) {
+            try {
+              statusEl.textContent = 'Trying OpenStreetMap mirror...';
+              const res = await fetch(`${ep}?data=${encodeURIComponent(ql)}`, { headers: { 'Accept': 'application/json' } });
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              osmData = await res.json();
+              break;
+            } catch (e) { lastErr = e; }
+          }
         }
-        if (!osmData) throw new Error(`Overpass API busy (${lastErr?.message || 'timeout'}). Try again in a moment.`);
+        if (!osmData) throw new Error(`Map server busy (${lastErr?.message || 'timeout'}). Try again in a moment.`);
 
         statusEl.textContent = 'Voxelizing real neighborhood...';
         lastOsmCache = { data: osmData, lat, lon, label, streetSpawn: null };
