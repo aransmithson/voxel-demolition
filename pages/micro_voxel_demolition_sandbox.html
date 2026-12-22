@@ -3,38 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Micro-Voxel High Street Demolition &amp; Artillery</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23b44b36'/><rect x='6' y='6' width='9' height='9' fill='%237dd3fc'/><rect x='17' y='6' width='9' height='9' fill='%237dd3fc'/><rect x='11' y='18' width='10' height='10' fill='%23f59e0b'/></svg>" />
+  <title>Boom Birds — Micro-Voxel Explosive Demolition</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ef4444'/><circle cx='16' cy='16' r='10' fill='%23facc15'/><circle cx='16' cy='16' r='5' fill='%23f97316'/></svg>" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap');
 
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100vw; height: 100vh;
-      overflow: hidden; background: #0f172a;
+      overflow: hidden; background: #38bdf8;
       font-family: 'Inter', system-ui, sans-serif; color: #f8fafc;
     }
+    .cartoon-font { font-family: 'Fredoka', 'Inter', system-ui, sans-serif; }
     #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; touch-action: none; }
     canvas { display: block; width: 100%; height: 100%; outline: none; cursor: crosshair; touch-action: none; }
     .touch-pad { touch-action: none; -webkit-tap-highlight-color: transparent; }
     #weapon-bar::-webkit-scrollbar { display: none; }
     #weapon-bar { scrollbar-width: none; }
     @media (max-width: 768px) {
-      #pip-frame { width: 190px !important; height: 118px !important; top: 94px !important; bottom: auto !important; right: 10px !important; }
-      #status-badge { min-width: 175px !important; padding: 6px 9px !important; }
-      #top-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 56vw; }
+      #pip-frame { width: 185px !important; height: 112px !important; top: 108px !important; bottom: auto !important; right: 10px !important; }
+      #status-badge { min-width: 185px !important; padding: 7px 10px !important; }
+      #top-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 48vw; }
       #weapon-hint { display: none; }
     }
     .mono { font-family: 'JetBrains Mono', monospace; }
 
     .glass {
-      background: rgba(12, 18, 30, 0.74);
+      background: rgba(15, 23, 42, 0.78);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 6px 0 rgba(15, 23, 42, 0.45), 0 12px 28px rgba(0, 0, 0, 0.32);
     }
+    .ab-card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.86) 0%, rgba(30, 41, 59, 0.90) 100%);
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.55), 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+    .ab-btn {
+      border: 2.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.55);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .ab-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(15, 23, 42, 0.55); }
+    @keyframes shakePts {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    .shake-pts { animation: shakePts 0.26s ease-in-out 2; }
 
     input[type="range"] {
       -webkit-appearance: none; appearance: none;
@@ -65,10 +83,10 @@
     }
     #aim-readout {
       position: fixed; pointer-events: none; z-index: 16;
-      left: 50%; top: calc(50% + 22px); transform: translateX(-50%);
-      font-size: 10px; padding: 2px 7px; border-radius: 5px;
-      background: rgba(12, 18, 30, 0.72); color: #fde68a;
-      border: 1px solid rgba(255, 255, 255, 0.14); white-space: nowrap;
+      left: 50%; bottom: 92px; transform: translateX(-50%);
+      font-size: 11px; padding: 3px 10px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.80); color: #fde68a;
+      border: 1.5px solid rgba(255, 255, 255, 0.25); white-space: nowrap;
     }
   </style>
 
@@ -97,40 +115,70 @@
   <div id="reticle"><div id="reticle-dot"></div></div>
   <div id="aim-readout" class="mono">ELV +0.0° · RNG 0.0m</div>
 
-  <!-- Top-Left Status Badge -->
-  <div id="status-badge" class="fixed top-3 left-3 z-20 glass rounded-xl px-3.5 py-2.5 flex flex-col gap-1.5 min-w-[268px]">
-    <div class="flex items-center justify-between gap-3">
+  <!-- Top-Left Angry Birds Level & Destruction % Card -->
+  <div id="status-badge" class="fixed top-3 left-3 z-20 ab-card rounded-2xl px-3.5 py-2.5 flex flex-col gap-1.5 min-w-[276px]">
+    <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-sm bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.85)]"></span>
-        <span class="font-extrabold tracking-wider text-[11px] text-white">VEGAS STRIP DEMOLITION</span>
+        <span id="lvl-badge" class="cartoon-font bg-amber-400 text-slate-950 text-[11px] font-bold px-2 py-0.5 rounded-lg">LVL 1</span>
+        <span id="lvl-title" class="cartoon-font tracking-wide text-[13px] text-white">THE GLASS COTTAGE</span>
       </div>
-      <span id="stat-fps" class="mono text-[11px] font-bold text-emerald-400">60 FPS</span>
-    </div>
-    <div class="flex items-center gap-2 text-[10px] mono text-slate-300">
-      <span class="w-12">INTACT</span>
-      <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-        <div id="intact-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-150" style="width:100%"></div>
+      <div id="hud-stars" class="flex items-center gap-0.5 text-base leading-none" title="Star Progress">
+        <span id="star-1" class="text-slate-600">★</span>
+        <span id="star-2" class="text-slate-600">★</span>
+        <span id="star-3" class="text-slate-600">★</span>
       </div>
-      <span id="stat-intact" class="text-white font-semibold w-9 text-right">100%</span>
     </div>
-    <div class="flex items-center justify-between text-[10px] mono text-slate-400">
-      <span>Debris: <b id="stat-debris" class="text-slate-100">0</b></span>
+
+    <!-- Big Chunky Destruction % Progress Bar with Goal Marker -->
+    <div class="flex flex-col gap-1">
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="cartoon-font text-amber-300 tracking-wide">DESTROYED</span>
+        <div class="flex items-center gap-1.5 mono">
+          <span id="stat-destroyed" class="text-white font-extrabold text-sm">0%</span>
+          <span id="stat-goal-lbl" class="text-[10px] text-emerald-300 font-bold bg-emerald-500/20 border border-emerald-400/40 rounded px-1.5 py-0.2">GOAL 55%</span>
+        </div>
+      </div>
+      <div class="relative w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-white/25">
+        <div id="destroyed-bar" class="h-full bg-gradient-to-r from-orange-500 via-amber-400 to-lime-400 transition-all duration-150 rounded-full" style="width:0%"></div>
+        <div id="goal-marker" class="absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_6px_#fff]" style="left:55%"></div>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between text-[10px] mono text-slate-300">
+      <span>FPS: <b id="stat-fps" class="text-emerald-400">60</b></span>
       <span>Shots: <b id="stat-shots" class="text-amber-300">0</b></span>
       <span>Voxels: <b id="stat-voxels" class="text-slate-100">0</b></span>
+      <span id="stat-debris" class="hidden">0</span>
+      <span id="stat-intact" class="hidden">100%</span>
     </div>
-    <div id="stat-seed" class="text-[10px] mono text-sky-300/90">Town #1337 · Grounded · C4: 0</div>
+    <div id="stat-seed" class="hidden"></div>
+  </div>
+
+  <!-- Top-Center Ordnance Budget (Points to Spend) + Quick Next Level Banner -->
+  <div class="fixed top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 pointer-events-none">
+    <div id="budget-pill" class="pointer-events-auto ab-card rounded-full px-4 py-1.5 flex items-center gap-2.5 bg-gradient-to-b from-amber-400 to-amber-500 border-white text-slate-950">
+      <span class="text-lg leading-none">💣</span>
+      <div class="flex flex-col leading-tight">
+        <span class="text-[9px] font-extrabold uppercase tracking-wider text-amber-950/80">Ordnance Budget</span>
+        <span id="stat-points" class="cartoon-font text-base font-bold text-slate-950">100 PTS</span>
+      </div>
+    </div>
+    <button id="btn-quick-next" class="hidden pointer-events-auto ab-btn cartoon-font bg-gradient-to-b from-lime-400 to-emerald-500 hover:from-lime-300 hover:to-emerald-400 text-slate-950 font-bold text-xs px-4 py-1.5 rounded-full cursor-pointer animate-bounce">
+      ★ TARGET REACHED! NEXT LEVEL →
+    </button>
   </div>
 
   <!-- Top-Right Quick Actions & Collapsible Inspector -->
   <div class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2">
     <div id="top-actions" class="flex items-center gap-1.5">
-      <button id="btn-osm-modal" class="glass hover:bg-violet-500/25 border-violet-400/35 transition rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-violet-300 cursor-pointer">Real Place [O]</button>
-      <button id="btn-vantage" class="glass hover:bg-emerald-500/20 border-emerald-400/25 transition rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 cursor-pointer">Artillery Range [V]</button>
-      <button id="btn-new-town" class="glass hover:bg-sky-500/20 border-sky-400/25 transition rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-sky-300 cursor-pointer">New Town [H]</button>
-      <button id="btn-detonate" class="glass hover:bg-rose-500/25 border-rose-400/25 transition rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-rose-300 cursor-pointer">Detonate C4 [F]</button>
-      <button id="btn-reset" class="glass hover:bg-amber-500/20 border-amber-400/20 transition rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-amber-300 cursor-pointer">Reset [R]</button>
-      <button id="btn-toggle-drawer" class="glass hover:bg-white/10 transition rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-white cursor-pointer flex items-center gap-1">
-        Controls <span id="drawer-arrow">▾</span>
+      <button id="btn-levels-modal" class="ab-btn cartoon-font bg-sky-500 hover:bg-sky-400 text-white rounded-xl px-2.5 py-1.5 text-[11px] font-bold cursor-pointer">Levels</button>
+      <button id="btn-osm-modal" class="ab-btn cartoon-font bg-violet-500 hover:bg-violet-400 text-white rounded-xl px-2.5 py-1.5 text-[11px] font-bold cursor-pointer">Real Place [O]</button>
+      <button id="btn-reset" class="ab-btn cartoon-font bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl px-2.5 py-1.5 text-[11px] font-bold cursor-pointer">Retry [R]</button>
+      <button id="btn-detonate" class="ab-btn cartoon-font bg-rose-500 hover:bg-rose-400 text-white rounded-xl px-2.5 py-1.5 text-[11px] font-bold cursor-pointer">C4 [F]</button>
+      <button id="btn-vantage" class="hidden"></button>
+      <button id="btn-new-town" class="hidden"></button>
+      <button id="btn-toggle-drawer" class="ab-btn cartoon-font bg-slate-800 hover:bg-slate-700 text-white rounded-xl px-2.5 py-1.5 text-[11px] font-bold cursor-pointer flex items-center gap-1">
+        Menu <span id="drawer-arrow">▾</span>
       </button>
     </div>
 
@@ -238,35 +286,74 @@
     </div>
   </div>
 
-  <!-- Bottom-Center Weapon Selector -->
-  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 max-w-[96vw]">
-    <div id="weapon-hint" class="glass rounded-lg px-3 py-1 text-[11px] text-slate-200">
-      Artillery Howitzer — Manual elevation aim + ballistic arc · Scroll or [ / ] to adjust charge
+  <!-- Level Complete / Failed Modal (Angry Birds Style!) -->
+  <div id="result-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ab-card rounded-3xl p-6 w-full max-w-sm flex flex-col items-center text-center gap-3">
+      <div id="res-kicker" class="cartoon-font text-xs uppercase tracking-widest text-amber-300">LEVEL 1</div>
+      <h2 id="res-title" class="cartoon-font text-3xl font-bold text-white drop-shadow">LEVEL COMPLETE!</h2>
+      <div id="res-stars" class="flex items-center justify-center gap-2 text-5xl my-1">
+        <span id="rstar-1" class="text-slate-600">★</span>
+        <span id="rstar-2" class="text-slate-600">★</span>
+        <span id="rstar-3" class="text-slate-600">★</span>
+      </div>
+      <div class="w-full bg-slate-900/80 border border-white/15 rounded-2xl p-3 flex flex-col gap-1.5 text-xs mono">
+        <div class="flex justify-between"><span class="text-slate-400">Destruction</span><b id="res-pct" class="text-lime-400">72%</b></div>
+        <div class="flex justify-between"><span class="text-slate-400">Target Required</span><b id="res-goal" class="text-amber-300">55%</b></div>
+        <div class="flex justify-between"><span class="text-slate-400">Unspent Budget</span><b id="res-left" class="text-sky-300">25 PTS</b></div>
+      </div>
+      <div class="flex items-center gap-2.5 w-full mt-1">
+        <button id="btn-res-retry" class="ab-btn cartoon-font flex-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2.5 rounded-2xl text-sm cursor-pointer">Replay</button>
+        <button id="btn-res-next" class="ab-btn cartoon-font flex-1 bg-gradient-to-b from-lime-400 to-emerald-500 hover:from-lime-300 hover:to-emerald-400 text-slate-950 font-bold py-2.5 rounded-2xl text-sm cursor-pointer">Next Level →</button>
+      </div>
     </div>
-    <div id="weapon-bar" class="glass rounded-2xl p-1.5 flex items-center gap-1 justify-start sm:justify-center whitespace-nowrap overflow-x-auto max-w-[96vw]">
-      <button data-wpn="0" class="wpn-btn px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer flex items-center gap-1">
-        <span class="mono opacity-75">1</span> Bazooka
+  </div>
+
+  <!-- Level Select Modal -->
+  <div id="levels-modal" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ab-card rounded-3xl p-5 w-full max-w-lg flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="cartoon-font text-xl font-bold text-amber-300">SELECT LEVEL</h2>
+          <p class="text-[11px] text-slate-300">Each stage has a tighter destruction target &amp; tougher structures!</p>
+        </div>
+        <button id="btn-levels-close" class="text-slate-300 hover:text-white text-2xl leading-none px-2 cursor-pointer">&times;</button>
+      </div>
+      <div id="levels-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      <button id="btn-freeplay-mode" class="ab-btn cartoon-font w-full bg-violet-500 hover:bg-violet-400 text-white font-bold py-2 rounded-xl text-xs cursor-pointer">
+        ∞ Freeplay Sandbox (Vegas Strip · Unlimited Points)
       </button>
-      <button data-wpn="1" class="wpn-btn px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer flex items-center gap-1">
-        <span class="mono opacity-75">2</span> Shotgun
+    </div>
+  </div>
+
+  <!-- Bottom-Center Angry Birds Ordnance Selector -->
+  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 max-w-[96vw]">
+    <div id="weapon-hint" class="ab-card rounded-xl px-3 py-1 text-[11px] text-amber-100 font-medium">
+      Artillery Spotter — Drag to aim ground reticle · Scroll or [ / ] for charge · Left-Click to fire!
+    </div>
+    <div id="weapon-bar" class="ab-card rounded-2xl p-1.5 flex items-center gap-1.5 justify-start sm:justify-center whitespace-nowrap overflow-x-auto max-w-[96vw]">
+      <button data-wpn="1" class="wpn-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-200 hover:bg-white/10 cursor-pointer flex items-center gap-1.5">
+        <span>Shotgun</span><span class="wpn-cost mono text-[10px] px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-300">10</span>
       </button>
-      <button data-wpn="2" class="wpn-btn px-2 py-1.5 rounded-xl text-[11px] font-bold transition bg-amber-500 text-slate-950 cursor-pointer flex items-center gap-1">
-        <span class="mono opacity-75">3</span> Artillery
+      <button data-wpn="6" class="wpn-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-200 hover:bg-white/10 cursor-pointer flex items-center gap-1.5">
+        <span>Sticky C4</span><span class="wpn-cost mono text-[10px] px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-300">20</span>
       </button>
-      <button data-wpn="3" class="wpn-btn px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer flex items-center gap-1">
-        <span class="mono opacity-75">4</span> Guided Missile
+      <button data-wpn="0" class="wpn-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-200 hover:bg-white/10 cursor-pointer flex items-center gap-1.5">
+        <span>Bazooka</span><span class="wpn-cost mono text-[10px] px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-300">25</span>
       </button>
-      <button data-wpn="4" class="wpn-btn px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer flex items-center gap-1">
-        <span class="mono opacity-75">5</span> Cluster Missile
+      <button data-wpn="2" class="wpn-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition bg-amber-400 text-slate-950 cursor-pointer flex items-center gap-1.5">
+        <span>Artillery</span><span class="wpn-cost mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-950/20 text-slate-950">35</span>
       </button>
-      <button data-wpn="5" class="wpn-btn px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer flex items-center gap-1">
-        <span class="mono opacity-75">6</span> Bunker Buster
+      <button data-wpn="3" class="wpn-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-200 hover:bg-white/10 cursor-pointer flex items-center gap-1.5">
+        <span>Guided</span><span class="wpn-cost mono text-[10px] px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-300">45</span>
       </button>
-      <button data-wpn="6" class="wpn-btn px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer flex items-center gap-1">
-        <span class="mono opacity-75">7</span> Sticky C4
+      <button data-wpn="5" class="wpn-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-200 hover:bg-white/10 cursor-pointer flex items-center gap-1.5">
+        <span>Bunker Buster</span><span class="wpn-cost mono text-[10px] px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-300">50</span>
       </button>
-      <button data-wpn="7" class="wpn-btn px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer flex items-center gap-1">
-        <span class="mono opacity-75">8</span> Heavy Siege
+      <button data-wpn="4" class="wpn-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-200 hover:bg-white/10 cursor-pointer flex items-center gap-1.5">
+        <span>Cluster</span><span class="wpn-cost mono text-[10px] px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-300">65</span>
+      </button>
+      <button data-wpn="7" class="wpn-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-200 hover:bg-white/10 cursor-pointer flex items-center gap-1.5">
+        <span>Mega Siege</span><span class="wpn-cost mono text-[10px] px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-300">90</span>
       </button>
     </div>
   </div>
@@ -336,15 +423,27 @@
     };
 
     const WEAPONS = [
-      { id: 0, type: 'rocket',    name: 'Bazooka',        hint: 'HE Bazooka — Fast direct-fire shoulder rocket', speed: 44, gravity: 3.5,  radius: 1.25, pen: 0,   cluster: false, recoil: 1.0,  shake: 0.22, reload: 0.28, color: 0xff8c24 },
-      { id: 1, type: 'shotgun',   name: 'Shotgun',        hint: 'Breacher Shotgun — 12-pellet spread that shatters glass windows & chips walls', speed: 0,  gravity: 0,    radius: 0,    pen: 0,   cluster: false, recoil: 1.25, shake: 0.14, reload: 0.34, color: 0xfde047 },
-      { id: 2, type: 'artillery', name: 'Artillery',      hint: 'Artillery Howitzer — Manual elevation + live arc · Scroll or [ / ] to adjust charge', speed: 48, gravity: 18.0, radius: 2.25, pen: 0,   cluster: false, recoil: 1.60, shake: 0.42, reload: 0.65, color: 0xf97316 },
-      { id: 3, type: 'guided',    name: 'Guided Missile', hint: 'Laser-Guided Missile — Steers manually toward your crosshair while in flight!', speed: 32, gravity: 0.0,  radius: 1.75, pen: 0,   cluster: false, recoil: 1.15, shake: 0.32, reload: 0.60, color: 0x38bdf8 },
-      { id: 4, type: 'artillery', name: 'Cluster Missile',hint: 'Long-Range Cluster — Arcing shell that splits into 8 bomblets over the town', speed: 48, gravity: 18.0, radius: 1.15, pen: 0,   cluster: true,  recoil: 1.35, shake: 0.26, reload: 0.70, color: 0xf43f5e },
-      { id: 5, type: 'rocket',    name: 'Bunker Buster',  hint: 'Bunker Buster — Drills through outer walls before detonating inside rooms', speed: 60, gravity: 1.5,  radius: 1.45, pen: 6.5, cluster: false, recoil: 1.15, shake: 0.26, reload: 0.38, color: 0x60a5fa },
-      { id: 6, type: 'c4',        name: 'Sticky C4',      hint: 'Sticky C4 — Plant up close, then press [F] to detonate from a distance', speed: 0,  gravity: 0,    radius: 1.95, pen: 0,   cluster: false, recoil: 0.30, shake: 0.36, reload: 0.22, color: 0xef4444 },
-      { id: 7, type: 'artillery', name: 'Heavy Siege',    hint: 'Heavy Siege Mortar — Massive long-range warhead that levels whole blocks', speed: 46, gravity: 18.0, radius: 2.95, pen: 0,   cluster: false, recoil: 1.85, shake: 0.52, reload: 0.85, color: 0xfacc15 },
+      { id: 0, cost: 25, type: 'rocket',    name: 'Bazooka',        hint: 'HE Bazooka (25 PTS) — Fast direct-fire shoulder rocket', speed: 44, gravity: 3.5,  radius: 1.25, pen: 0,   cluster: false, recoil: 1.0,  shake: 0.22, reload: 0.28, color: 0xff8c24 },
+      { id: 1, cost: 10, type: 'shotgun',   name: 'Shotgun',        hint: 'Breacher Shotgun (10 PTS) — Cheap glass-shatterer & TNT barrel igniter', speed: 0,  gravity: 0,    radius: 0,    pen: 0,   cluster: false, recoil: 1.25, shake: 0.14, reload: 0.34, color: 0xfde047 },
+      { id: 2, cost: 35, type: 'artillery', name: 'Artillery',      hint: 'Artillery Spotter (35 PTS) — Drag to aim ground reticle · Scroll or [ / ] for charge · Left-Click to fire!', speed: 48, gravity: 18.0, radius: 2.25, pen: 0,   cluster: false, recoil: 1.60, shake: 0.42, reload: 0.65, color: 0xf97316 },
+      { id: 3, cost: 45, type: 'guided',    name: 'Guided Missile', hint: 'Laser-Guided Missile (45 PTS) — Steers manually toward your crosshair while in flight!', speed: 32, gravity: 0.0,  radius: 1.75, pen: 0,   cluster: false, recoil: 1.15, shake: 0.32, reload: 0.60, color: 0x38bdf8 },
+      { id: 4, cost: 65, type: 'artillery', name: 'Cluster Missile',hint: 'Cluster Bomb (65 PTS) — Arcing shell that splits into 8 bomblets!', speed: 48, gravity: 18.0, radius: 1.15, pen: 0,   cluster: true,  recoil: 1.35, shake: 0.26, reload: 0.70, color: 0xf43f5e },
+      { id: 5, cost: 50, type: 'rocket',    name: 'Bunker Buster',  hint: 'Bunker Buster (50 PTS) — Drills deep through thick concrete & rebar before exploding inside', speed: 60, gravity: 1.5,  radius: 1.45, pen: 6.5, cluster: false, recoil: 1.15, shake: 0.26, reload: 0.38, color: 0x60a5fa },
+      { id: 6, cost: 20, type: 'c4',        name: 'Sticky C4',      hint: 'Sticky C4 (20 PTS) — Plant up close, then press [F] to detonate!', speed: 0,  gravity: 0,    radius: 1.95, pen: 0,   cluster: false, recoil: 0.30, shake: 0.36, reload: 0.22, color: 0xef4444 },
+      { id: 7, cost: 90, type: 'artillery', name: 'Mega Siege',     hint: 'Mega Siege Mortar (90 PTS) — Massive shockwave warhead that levels fortified structures', speed: 46, gravity: 18.0, radius: 2.95, pen: 0,   cluster: false, recoil: 1.85, shake: 0.52, reload: 0.85, color: 0xfacc15 },
     ];
+    const MIN_WEAPON_COST = Math.min(...WEAPONS.map(w => w.cost));
+
+    // Campaign State
+    let gameMode = 'campaign'; // 'campaign' | 'freeplay'
+    let currentLevelIdx = 0;
+    let highestUnlocked = 0;
+    const levelStars = new Array(8).fill(0);
+    let points = 100;
+    let levelResultShown = false;
+    let settleTimer = 0;
+    let currentCamH = 6.5;
+    let currentCamDist = 9.5;
 
     // Sparse 16^3 chunk storage — only allocates chunks that actually contain voxels!
     const chunkStore = new Map();
@@ -622,30 +721,30 @@
     document.getElementById('btn-reload-ctx').addEventListener('click', () => window.location.reload());
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x9bd2f5);
-    scene.fog = new THREE.FogExp2(0xc4e3f7, 0.0065);
+    scene.background = new THREE.Color(0x7dd3fc);
 
     const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.05, 420);
     camera.rotation.order = 'YXZ';
     scene.add(camera);
 
+    // Bright Angry-Birds-style daytime sky gradient
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        topColor: { value: new THREE.Color(0x132048) },
-        bottomColor: { value: new THREE.Color(0xf09359) }
+        topColor: { value: new THREE.Color(0x0284c7) },
+        bottomColor: { value: new THREE.Color(0xdcf5ff) }
       },
       vertexShader: `varying vec3 vW; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
-      fragmentShader: `uniform vec3 topColor; uniform vec3 bottomColor; varying vec3 vW; void main(){ float h = clamp(normalize(vW).y * 1.35 + 0.06, 0.0, 1.0); gl_FragColor = vec4(mix(bottomColor, topColor, pow(h, 0.58)), 1.0); }`
+      fragmentShader: `uniform vec3 topColor; uniform vec3 bottomColor; varying vec3 vW; void main(){ float h = clamp(normalize(vW).y * 1.45 + 0.05, 0.0, 1.0); gl_FragColor = vec4(mix(bottomColor, topColor, pow(h, 0.62)), 1.0); }`
     });
     scene.add(new THREE.Mesh(new THREE.SphereGeometry(320, 20, 14), skyMat));
 
-    scene.fog = new THREE.FogExp2(0xd8a382, 0.0032);
-    scene.add(new THREE.HemisphereLight(0xffdfc2, 0x3d3540, 1.05));
+    scene.fog = new THREE.FogExp2(0xc7eeff, 0.0022);
+    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x4ade80, 1.25));
 
-    const sunLight = new THREE.DirectionalLight(0xffd29e, 2.0);
-    sunLight.position.set(28, 38, 22);
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.05);
+    sunLight.position.set(28, 44, 24);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 2;
@@ -656,52 +755,77 @@
     sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
 
-    // Desert / Vegas valley surrounding ground
+    // Lush green meadow ground
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(640, 640),
-      new THREE.MeshStandardMaterial({ color: 0x8f7a62, roughness: 0.96, metalness: 0.02 })
+      new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.94, metalness: 0.0 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.004;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Fixed Artillery Raised Concrete Ridge & Sandbag Emplacement far back at z = 68m
-    const ARTY_POS = new THREE.Vector3(0, 1.8, 68);
+    // Rolling cartoon green hills around the horizon
+    const hillMats = [
+      new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.95 }),
+      new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.95 }),
+      new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.95 }),
+    ];
+    const hillGeo = new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52);
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + (i % 2) * 0.14;
+      const dist = 78 + (i % 3) * 26;
+      const hMesh = new THREE.Mesh(hillGeo, hillMats[i % hillMats.length]);
+      const rx = 24 + (i % 4) * 10;
+      const ry = 7 + (i % 3) * 4.5;
+      hMesh.scale.set(rx, ry, rx * 0.85);
+      hMesh.position.set(Math.cos(a) * dist, -0.4, Math.sin(a) * dist);
+      hMesh.receiveShadow = true;
+      scene.add(hMesh);
+    }
+
+    // Puffy drifting white 3D cartoon clouds
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.0 });
+    const clouds = [];
+    for (let i = 0; i < 16; i++) {
+      const g = new THREE.Group();
+      const puffs = 3 + (i % 3);
+      for (let p = 0; p < puffs; p++) {
+        const s = 2.4 + ((i + p) % 3) * 1.1;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(s * 1.6, s * 0.85, s * 1.2), cloudMat);
+        m.position.set((p - puffs * 0.5) * 2.4, (p % 2) * 0.7, ((p * 3) % 2 - 0.5) * 1.2);
+        g.add(m);
+      }
+      g.position.set(-140 + (i * 21) % 280, 26 + (i % 4) * 5, -95 + ((i * 37) % 160));
+      scene.add(g);
+      clouds.push({ g, spd: 0.55 + (i % 4) * 0.22 });
+    }
+
+    // Fixed Artillery Timber & Sandbag Launcher Platform (repositions per level!)
+    const ARTY_POS = new THREE.Vector3(0, 1.8, 36);
     const artyPad = new THREE.Group();
-    const mound = new THREE.Mesh(new THREE.BoxGeometry(10.0, 1.55, 8.8), new THREE.MeshStandardMaterial({ color: 0x7c6954, roughness: 0.96 }));
-    mound.position.set(0, 0.775, 0); mound.receiveShadow = true; artyPad.add(mound);
-    const padSlab = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.25, 5.4), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 }));
-    padSlab.position.set(0, 1.675, 0); padSlab.receiveShadow = true; artyPad.add(padSlab);
-    const sandMat = new THREE.MeshStandardMaterial({ color: 0xb8a37e, roughness: 0.95 });
-    for (let i = -3; i <= 3; i++) {
+    const mound = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.4, 6.2), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.96 }));
+    mound.position.set(0, 0.7, 0); mound.receiveShadow = true; artyPad.add(mound);
+    const padSlab = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.25, 4.4), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.9 }));
+    padSlab.position.set(0, 1.52, 0); padSlab.receiveShadow = true; artyPad.add(padSlab);
+    const sandMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.92 });
+    for (let i = -2; i <= 2; i++) {
       const bag = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 0.48), sandMat);
-      bag.position.set(i * 0.78, 2.01, -2.4); bag.castShadow = true; bag.receiveShadow = true;
+      bag.position.set(i * 0.84, 1.85, -1.9); bag.castShadow = true; bag.receiveShadow = true;
       artyPad.add(bag);
     }
     artyPad.position.set(ARTY_POS.x, 0, ARTY_POS.z);
     scene.add(artyPad);
 
-    // Approach road extending out from the Vegas Strip to the distant Artillery Ridge
+    // Subtle dirt path connecting launcher pad to target zone
     const approachRoad = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.4, 120),
-      new THREE.MeshStandardMaterial({ color: 0x343840, roughness: 0.94 })
+      new THREE.PlaneGeometry(4.4, 90),
+      new THREE.MeshStandardMaterial({ color: 0xd6b88d, roughness: 0.96 })
     );
     approachRoad.rotation.x = -Math.PI / 2;
-    approachRoad.position.set(0, 0.001, 84);
+    approachRoad.position.set(0, 0.002, 52);
     approachRoad.receiveShadow = true;
     scene.add(approachRoad);
-
-    // Range markers at 35m, 45m, 55m
-    for (const rz of [35, 45, 55]) {
-      const strip = new THREE.Mesh(
-        new THREE.PlaneGeometry(6.2, 0.16),
-        new THREE.MeshBasicMaterial({ color: 0xeab308 })
-      );
-      strip.rotation.x = -Math.PI / 2;
-      strip.position.set(0, 0.004, rz);
-      scene.add(strip);
-    }
 
     // =========================================================================
     // 4. CHUNKED FACE-CULLED MESHES (Opaque + Glass with Baked Vertex AO)
@@ -1904,9 +2028,9 @@
         const targetY = Math.max(0.2, artyImpactPos.y);
         const targetZ = artyImpactPos.z;
         const desiredPos = new THREE.Vector3(
-          THREE.MathUtils.lerp(ARTY_POS.x, targetX, 0.42),
-          28.0,
-          THREE.MathUtils.lerp(ARTY_POS.z + 4.0, targetZ + 38.0, 0.48)
+          targetX + (gameMode === 'campaign' ? currentCamDist * 0.28 : 0),
+          currentCamH,
+          targetZ + currentCamDist
         );
         const desiredLook = new THREE.Vector3(targetX, targetY, targetZ);
 
@@ -2027,7 +2151,293 @@
       updateHUDStats();
     }
 
+    // =========================================================================
+    // 6B. ANGRY-BIRDS-STYLE 8-LEVEL ESCALATING DEMOLITION CAMPAIGN
+    // =========================================================================
+    function buildSimpleHouse(cx, cz, halfW, halfD, stories, wallMat, roofMat, addBarrels = true) {
+      const x0 = cx - halfW, x1 = cx + halfW, z0 = cz - halfD, z1 = cz + halfD;
+      const storyH = 12;
+      fillBox(x0, x1, 0, 1, z0, z1, MAT.STONE);
+      for (let s = 0; s < stories; s++) {
+        const y0 = 2 + s * storyH, y1 = y0 + storyH - 1;
+        // Outer walls
+        fillBox(x0, x1, y0, y1, z0, z0 + 1, wallMat);
+        fillBox(x0, x1, y0, y1, z1 - 1, z1, wallMat);
+        fillBox(x0, x0 + 1, y0, y1, z0, z1, wallMat);
+        fillBox(x1 - 1, x1, y0, y1, z0, z1, wallMat);
+        // Timber floor slab
+        fillBox(x0 + 1, x1 - 1, y1 - 1, y1, z0 + 1, z1 - 1, MAT.WOOD);
+        // Big glass windows on front/back/sides
+        for (let wx = x0 + 4; wx <= x1 - 6; wx += 8) {
+          fillBox(wx, wx + 4, y0 + 2, y0 + 8, z1 - 1, z1, MAT.GLASS);
+          fillBox(wx, wx + 4, y0 + 2, y0 + 8, z0, z0 + 1, MAT.GLASS);
+        }
+        for (let wz = z0 + 4; wz <= z1 - 6; wz += 8) {
+          fillBox(x0, x0 + 1, y0 + 2, y0 + 8, wz, wz + 4, MAT.GLASS);
+          fillBox(x1 - 1, x1, y0 + 2, y0 + 8, wz, wz + 4, MAT.GLASS);
+        }
+        // Timber corner pillars
+        fillBox(x0, x0 + 1, y0, y1, z0, z0 + 1, MAT.WOOD);
+        fillBox(x1 - 1, x1, y0, y1, z0, z0 + 1, MAT.WOOD);
+        fillBox(x0, x0 + 1, y0, y1, z1 - 1, z1, MAT.WOOD);
+        fillBox(x1 - 1, x1, y0, y1, z1 - 1, z1, MAT.WOOD);
+      }
+      // Pitched cartoon roof
+      const roofBase = 2 + stories * storyH;
+      const roofSteps = Math.min(14, halfW);
+      for (let r = 0; r < roofSteps; r++) {
+        fillBox(x0 - 1 + r, x1 + 1 - r, roofBase + r, roofBase + r, z0 - 1, z1 + 1, roofMat);
+      }
+      if (addBarrels) {
+        placeBarrel(cx - 4, 2, cz);
+        placeBarrel(cx + 4, 2, cz);
+      }
+    }
+
+    const CAMPAIGN_LEVELS = [
+      {
+        id: 1, name: 'The Glass Cottage', goalPct: 55, star2: 75, star3: 90, budget: 100, artyZ: 34, camH: 5.2, camDist: 8.5, power: 36,
+        build() {
+          buildSimpleHouse(320, 320, 18, 15, 2, MAT.BRICK, MAT.SLATE, true);
+          placeTree(292, 316); placeTree(348, 316);
+        }
+      },
+      {
+        id: 2, name: 'Twin Townhouses', goalPct: 60, star2: 78, star3: 92, budget: 145, artyZ: 38, camH: 6.5, camDist: 11.5, power: 38,
+        build() {
+          buildSimpleHouse(302, 320, 14, 12, 3, MAT.BRICK, MAT.SLATE, true);
+          buildSimpleHouse(338, 320, 14, 12, 3, MAT.PLASTER, MAT.AWNING_RED, true);
+          placeBarrel(320, 0, 326);
+          placeTree(278, 318); placeTree(362, 318);
+        }
+      },
+      {
+        id: 3, name: 'Water Tower Yard', goalPct: 62, star2: 78, star3: 90, budget: 170, artyZ: 40, camH: 7.5, camDist: 12.5, power: 39,
+        build() {
+          // Concrete warehouse + tall rooftop water tower
+          fillBox(298, 342, 0, 1, 306, 334, MAT.STONE);
+          fillBox(299, 341, 2, 24, 307, 309, MAT.CONCRETE);
+          fillBox(299, 341, 2, 24, 331, 333, MAT.CONCRETE);
+          fillBox(299, 301, 2, 24, 307, 333, MAT.CONCRETE);
+          fillBox(339, 341, 2, 24, 307, 333, MAT.CONCRETE);
+          fillBox(299, 341, 23, 25, 307, 333, MAT.CONCRETE);
+          for (let wx = 306; wx <= 332; wx += 8) fillBox(wx, wx + 5, 10, 19, 331, 333, MAT.GLASS);
+          placeBarrel(310, 2, 320); placeBarrel(320, 2, 320); placeBarrel(330, 2, 320);
+          buildWaterTower(320, 26, 320);
+        }
+      },
+      {
+        id: 4, name: 'Reinforced Bunker', goalPct: 65, star2: 80, star3: 92, budget: 200, artyZ: 40, camH: 6.5, camDist: 11.5, power: 39,
+        build() {
+          // Thick concrete & rebar pillbox with armored roof + inner TNT vault
+          fillBox(292, 348, 0, 3, 302, 338, MAT.STONE);
+          fillBox(294, 346, 4, 28, 304, 336, MAT.CONCRETE);
+          fillBox(300, 340, 4, 23, 310, 330, MAT.AIR);
+          // Rebar ribs
+          for (let x = 296; x <= 344; x += 6) fillBox(x, x, 4, 28, 335, 336, MAT.REBAR);
+          fillBox(294, 346, 27, 29, 304, 336, MAT.REBAR);
+          // Observation glass slits
+          fillBox(304, 318, 15, 19, 330, 336, MAT.GLASS);
+          fillBox(322, 336, 15, 19, 330, 336, MAT.GLASS);
+          placeBarrel(310, 4, 320); placeBarrel(320, 4, 320); placeBarrel(330, 4, 320);
+          placeBarrel(320, 4, 314);
+        }
+      },
+      {
+        id: 5, name: 'Glass Skyscraper', goalPct: 68, star2: 82, star3: 93, budget: 235, artyZ: 44, camH: 9.5, camDist: 14.5, power: 41,
+        build() {
+          const rng = mulberry32(505);
+          const rint = (a, b) => a + Math.floor(rng() * (b - a + 1));
+          buildCasinoTower({
+            xFront: 304, dir: 1, z0: 302, width: 36, depth: 32, stories: 6, storyH: 13,
+            palette: { wall: MAT.MARBLE, trim: MAT.REBAR, neon: MAT.NEON_CYAN },
+            waterTower: false, rng, rint
+          });
+          placeBarrel(320, 2, 320); placeBarrel(312, 2, 320); placeBarrel(328, 2, 320);
+        }
+      },
+      {
+        id: 6, name: 'The Stone Keep', goalPct: 70, star2: 84, star3: 94, budget: 280, artyZ: 48, camH: 9.5, camDist: 15.0, power: 43,
+        build() {
+          // Curtain walls
+          fillBox(284, 356, 0, 18, 288, 292, MAT.STONE);
+          fillBox(284, 356, 0, 18, 348, 352, MAT.STONE);
+          fillBox(284, 288, 0, 18, 288, 352, MAT.STONE);
+          fillBox(352, 356, 0, 18, 288, 352, MAT.STONE);
+          // 4 Corner watchtowers
+          for (const [tx, tz] of [[288, 292], [352, 292], [288, 348], [352, 348]]) {
+            fillBox(tx - 6, tx + 6, 0, 32, tz - 6, tz + 6, MAT.STONE);
+            fillBox(tx - 4, tx + 4, 2, 29, tz - 4, tz + 4, MAT.AIR);
+            fillBox(tx - 2, tx + 2, 18, 24, tz + 5, tz + 6, MAT.GLASS);
+          }
+          // Central timber & brick keep
+          buildSimpleHouse(320, 320, 16, 14, 3, MAT.BRICK, MAT.SLATE, true);
+          placeBarrel(320, 0, 342); placeBarrel(300, 0, 320); placeBarrel(340, 0, 320);
+        }
+      },
+      {
+        id: 7, name: 'Mini Eiffel Plaza', goalPct: 72, star2: 85, star3: 95, budget: 330, artyZ: 52, camH: 11.5, camDist: 18.0, power: 45,
+        build() {
+          const rng = mulberry32(707);
+          const rint = (a, b) => a + Math.floor(rng() * (b - a + 1));
+          buildEiffelTower(320, 320);
+          buildCasinoTower({
+            xFront: 272, dir: 1, z0: 300, width: 40, depth: 24, stories: 4, storyH: 13,
+            palette: { wall: MAT.PLASTER, trim: MAT.GOLD, neon: MAT.NEON_PINK },
+            waterTower: false, rng, rint
+          });
+          buildCasinoTower({
+            xFront: 368, dir: -1, z0: 300, width: 40, depth: 24, stories: 4, storyH: 13,
+            palette: { wall: MAT.BRICK, trim: MAT.MARBLE, neon: MAT.NEON_CYAN },
+            waterTower: true, rng, rint
+          });
+          placeBarrel(320, 0, 336); placeBarrel(306, 0, 320); placeBarrel(334, 0, 320);
+        }
+      },
+      {
+        id: 8, name: 'Vegas Strip Finale', goalPct: 75, star2: 86, star3: 95, budget: 420, artyZ: 60, camH: 14.0, camDist: 22.0, power: 48,
+        build() {
+          const rng = mulberry32(808);
+          const rint = (a, b) => a + Math.floor(rng() * (b - a + 1));
+          buildPyramidCasino(320, 296, 22);
+          buildCasinoTower({
+            xFront: 266, dir: 1, z0: 300, width: 44, depth: 26, stories: 5, storyH: 13,
+            palette: { wall: MAT.OBSIDIAN, trim: MAT.GOLD, neon: MAT.NEON_PINK },
+            waterTower: true, rng, rint
+          });
+          buildCasinoTower({
+            xFront: 374, dir: -1, z0: 300, width: 44, depth: 26, stories: 5, storyH: 13,
+            palette: { wall: MAT.MARBLE, trim: MAT.GOLD, neon: MAT.NEON_CYAN },
+            waterTower: false, rng, rint
+          });
+          buildEiffelTower(320, 344);
+          placeBarrel(320, 0, 324); placeBarrel(304, 0, 324); placeBarrel(336, 0, 324);
+        }
+      }
+    ];
+
+    function loadCampaignLevel(idx) {
+      gameMode = 'campaign';
+      currentLevelIdx = Math.max(0, Math.min(CAMPAIGN_LEVELS.length - 1, idx));
+      const lvl = CAMPAIGN_LEVELS[currentLevelIdx];
+      points = lvl.budget;
+      shotsFired = 0;
+      levelResultShown = false;
+      settleTimer = 0;
+      currentCamH = lvl.camH;
+      currentCamDist = lvl.camDist;
+      currentPlaceLabel = null;
+
+      // Move artillery pad & approach path to ideal framing distance for this level
+      ARTY_POS.set(0, 1.8, lvl.artyZ);
+      artyPad.position.set(ARTY_POS.x, 0, ARTY_POS.z);
+      setArtilleryPower(lvl.power);
+
+      document.getElementById('result-modal').classList.add('hidden');
+      document.getElementById('levels-modal').classList.add('hidden');
+      document.getElementById('btn-quick-next').classList.add('hidden');
+      document.getElementById('stat-shots').textContent = '0';
+
+      clearWorldGrid();
+      projectiles.forEach(p => scene.remove(p.mesh)); projectiles.length = 0;
+      c4Charges.forEach(c => scene.remove(c.mesh)); c4Charges.length = 0;
+      pendingExplosions.length = 0;
+      clearDebris(); clearParticles(); collapseDirty = false;
+      chaseState.mode = 'idle'; pipFrame.classList.add('hidden');
+
+      lvl.build();
+
+      markAllChunksDirty();
+      flushDirtyChunks();
+      initialVoxels = Math.max(1, currentVoxels);
+
+      // Update level HUD header
+      document.getElementById('lvl-badge').textContent = `LVL ${lvl.id}`;
+      document.getElementById('lvl-title').textContent = lvl.name.toUpperCase();
+      document.getElementById('stat-goal-lbl').textContent = `GOAL ${lvl.goalPct}%`;
+      document.getElementById('goal-marker').style.left = `${lvl.goalPct}%`;
+
+      selectWeapon(2);
+      artyCamSnap = true;
+      updateAimPreview();
+      updateHUDStats();
+      renderLevelsGrid();
+    }
+
+    function renderLevelsGrid() {
+      const gridEl = document.getElementById('levels-grid');
+      if (!gridEl) return;
+      gridEl.innerHTML = '';
+      CAMPAIGN_LEVELS.forEach((lvl, i) => {
+        const unlocked = i <= highestUnlocked;
+        const stars = levelStars[i] || 0;
+        const btn = document.createElement('button');
+        btn.className = unlocked
+          ? `ab-btn rounded-2xl p-2.5 flex flex-col items-center gap-1 cursor-pointer ${i === currentLevelIdx && gameMode === 'campaign' ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-white'}`
+          : 'rounded-2xl p-2.5 flex flex-col items-center gap-1 bg-slate-900/60 border-2 border-white/10 text-slate-500 cursor-not-allowed';
+        btn.innerHTML = `
+          <span class="cartoon-font text-base font-bold">${unlocked ? `LVL ${lvl.id}` : '🔒'}</span>
+          <span class="text-[10px] font-semibold leading-tight text-center line-clamp-1">${lvl.name}</span>
+          <span class="text-xs tracking-widest">${[1,2,3].map(s => `<span class="${s <= stars ? 'text-amber-400' : 'opacity-30'}">★</span>`).join('')}</span>
+          <span class="mono text-[9px] opacity-75">Goal ${lvl.goalPct}% · ${lvl.budget}p</span>
+        `;
+        if (unlocked) btn.addEventListener('click', () => loadCampaignLevel(i));
+        gridEl.appendChild(btn);
+      });
+    }
+
+    function showLevelResult(passed) {
+      if (levelResultShown) return;
+      levelResultShown = true;
+      const lvl = CAMPAIGN_LEVELS[currentLevelIdx];
+      const destroyedPct = getDestroyedPct();
+      const stars = passed ? (destroyedPct >= lvl.star3 ? 3 : destroyedPct >= lvl.star2 ? 2 : 1) : 0;
+      if (passed) {
+        levelStars[currentLevelIdx] = Math.max(levelStars[currentLevelIdx], stars);
+        highestUnlocked = Math.max(highestUnlocked, Math.min(CAMPAIGN_LEVELS.length - 1, currentLevelIdx + 1));
+      }
+      document.getElementById('res-kicker').textContent = `LEVEL ${lvl.id} · ${lvl.name.toUpperCase()}`;
+      document.getElementById('res-title').textContent = passed
+        ? (currentLevelIdx === CAMPAIGN_LEVELS.length - 1 ? 'CAMPAIGN MASTERED!' : 'LEVEL COMPLETE!')
+        : 'OUT OF ORDNANCE!';
+      document.getElementById('res-title').className = passed
+        ? 'cartoon-font text-3xl font-bold text-lime-400 drop-shadow'
+        : 'cartoon-font text-3xl font-bold text-rose-400 drop-shadow';
+      for (let s = 1; s <= 3; s++) {
+        document.getElementById(`rstar-${s}`).className = s <= stars ? 'text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.8)]' : 'text-slate-600';
+      }
+      document.getElementById('res-pct').textContent = `${destroyedPct}%`;
+      document.getElementById('res-pct').className = passed ? 'text-lime-400' : 'text-rose-400';
+      document.getElementById('res-goal').textContent = `${lvl.goalPct}%`;
+      document.getElementById('res-left').textContent = `${points} PTS`;
+      const nextBtn = document.getElementById('btn-res-next');
+      if (passed && currentLevelIdx < CAMPAIGN_LEVELS.length - 1) {
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = `Level ${lvl.id + 1} →`;
+      } else {
+        nextBtn.classList.add('hidden');
+      }
+      document.getElementById('result-modal').classList.remove('hidden');
+      renderLevelsGrid();
+    }
+
+    function getDestroyedPct() {
+      return Math.max(0, Math.min(100, Math.round(((initialVoxels - currentVoxels) / Math.max(1, initialVoxels)) * 100)));
+    }
+
     function buildPreset(preset, customSeed = null) {
+      gameMode = 'freeplay';
+      currentCamH = 26;
+      currentCamDist = 42;
+      ARTY_POS.set(0, 1.8, 68);
+      artyPad.position.set(ARTY_POS.x, 0, ARTY_POS.z);
+      document.getElementById('result-modal').classList.add('hidden');
+      document.getElementById('btn-quick-next').classList.add('hidden');
+      document.getElementById('lvl-badge').textContent = 'FREE';
+      document.getElementById('lvl-title').textContent = preset === 'osm' && lastOsmCache ? lastOsmCache.label.toUpperCase() : 'FREEPLAY SANDBOX';
+      document.getElementById('stat-goal-lbl').textContent = 'SANDBOX';
+      document.getElementById('goal-marker').style.left = '100%';
+
       clearWorldGrid();
       projectiles.forEach(p => scene.remove(p.mesh)); projectiles.length = 0;
       c4Charges.forEach(c => scene.remove(c.mesh)); c4Charges.length = 0;
@@ -2709,9 +3119,22 @@
 
     function fireWeapon() {
       if (reloadTimer > 0) return;
+      if (gameMode === 'campaign' && levelResultShown) return;
       unlockAudio();
 
       const w = WEAPONS[selectedWeapon];
+      if (gameMode === 'campaign') {
+        if (points < w.cost) {
+          playClackSFX();
+          const pill = document.getElementById('budget-pill');
+          pill.classList.remove('shake-pts');
+          void pill.offsetWidth;
+          pill.classList.add('shake-pts');
+          return;
+        }
+        points -= w.cost;
+        settleTimer = 0;
+      }
       reloadTimer = w.reload;
       recoilZ = 0.14 * w.recoil;
       recoilPitch = 0.10 * w.recoil;
@@ -2719,6 +3142,7 @@
       warhead.visible = false;
       shotsFired++;
       document.getElementById('stat-shots').textContent = shotsFired;
+      updateHUDStats();
 
       const dir = getAimDir();
 
@@ -3025,7 +3449,10 @@
         document.getElementById('sel-preset').value = 'highstreet';
         buildPreset('highstreet', (Math.random() * 999999) | 0);
       }
-      if (e.code === 'KeyR') buildPreset(document.getElementById('sel-preset').value);
+      if (e.code === 'KeyR') {
+        if (gameMode === 'campaign') loadCampaignLevel(currentLevelIdx);
+        else buildPreset(document.getElementById('sel-preset').value);
+      }
       if (e.code === 'KeyM') toggleMute();
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -3035,26 +3462,40 @@
       warheadMat.color.setHex(WEAPONS[idx].color);
       weaponModels.forEach((m, i) => { m.visible = i === idx; });
       // Elevated Artillery Spotter view: hide first-person barrel & FPS crosshair so the ground reticle is crystal clear!
-      const crossEl = document.getElementById('crosshair');
+      const retEl = document.getElementById('reticle');
       if (idx === 2) {
         bazooka.visible = false;
-        if (crossEl) crossEl.style.display = 'none';
+        if (retEl) retEl.style.display = 'none';
         artyCamSnap = true;
         teleportVantage(true);
       } else {
         bazooka.visible = true;
-        if (crossEl) crossEl.style.display = '';
+        if (retEl) retEl.style.display = '';
         bazooka.position.set(0.30, -0.25, -0.56);
       }
       const mArty = document.getElementById('m-arty-row');
       if (mArty) mArty.style.display = WEAPONS[idx].type === 'artillery' ? 'flex' : 'none';
-      document.getElementById('weapon-hint').textContent = idx === 2
-        ? 'Artillery Spotter Cam — Right-Drag/Touch to move ground reticle · Scroll or [ / ] to adjust charge'
-        : WEAPONS[idx].hint;
-      document.querySelectorAll('.wpn-btn').forEach((b, i) => {
-        b.className = i === idx
-          ? 'wpn-btn px-2 py-1.5 rounded-xl text-[11px] font-bold transition bg-amber-500 text-slate-950 cursor-pointer flex items-center gap-1'
-          : 'wpn-btn px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer flex items-center gap-1';
+      document.getElementById('weapon-hint').textContent = WEAPONS[idx].hint;
+      updateWeaponBarUI();
+    }
+    function updateWeaponBarUI() {
+      document.querySelectorAll('.wpn-btn').forEach((b) => {
+        const wIdx = +b.dataset.wpn;
+        const w = WEAPONS[wIdx];
+        const active = wIdx === selectedWeapon;
+        const canAfford = gameMode === 'freeplay' || points >= w.cost;
+        const costSpan = b.querySelector('.wpn-cost');
+        if (costSpan) {
+          costSpan.textContent = gameMode === 'freeplay' ? '∞' : `${w.cost}`;
+          costSpan.className = !canAfford
+            ? 'wpn-cost mono text-[10px] px-1.5 py-0.5 rounded-md bg-rose-500/30 text-rose-300'
+            : active
+              ? 'wpn-cost mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-950/20 text-slate-950'
+              : 'wpn-cost mono text-[10px] px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-300';
+        }
+        b.className = active
+          ? `wpn-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition bg-amber-400 text-slate-950 cursor-pointer flex items-center gap-1.5 ${canAfford ? '' : 'opacity-55'}`
+          : `wpn-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-200 hover:bg-white/10 cursor-pointer flex items-center gap-1.5 ${canAfford ? '' : 'opacity-40'}`;
       });
     }
     function toggleMute() {
@@ -3062,13 +3503,36 @@
       document.getElementById('btn-mute').textContent = isMuted ? 'Audio: OFF [M]' : 'Audio: ON [M]';
     }
     function updateHUDStats() {
-      const pct = Math.max(0, Math.min(100, Math.round((currentVoxels / initialVoxels) * 100)));
-      document.getElementById('stat-intact').textContent = `${pct}%`;
-      document.getElementById('intact-bar').style.width = `${pct}%`;
+      const destroyedPct = getDestroyedPct();
+      const intactPct = 100 - destroyedPct;
+      document.getElementById('stat-destroyed').textContent = `${destroyedPct}%`;
+      document.getElementById('destroyed-bar').style.width = `${destroyedPct}%`;
+      document.getElementById('stat-intact').textContent = `${intactPct}%`;
       document.getElementById('stat-voxels').textContent = currentVoxels;
       document.getElementById('stat-debris').textContent = activeDebrisCount;
-      const loc = currentPlaceLabel ? `OSM: ${currentPlaceLabel}` : `Town #${currentSeed}`;
-      document.getElementById('stat-seed').textContent = `${loc} · ${atArtilleryRange ? 'Artillery Range' : 'Street'} · C4: ${c4Charges.length}`;
+
+      const ptsEl = document.getElementById('stat-points');
+      if (gameMode === 'campaign') {
+        const lvl = CAMPAIGN_LEVELS[currentLevelIdx];
+        ptsEl.textContent = `${points} PTS`;
+        const stars = destroyedPct >= lvl.star3 ? 3 : destroyedPct >= lvl.star2 ? 2 : destroyedPct >= lvl.goalPct ? 1 : 0;
+        for (let s = 1; s <= 3; s++) {
+          document.getElementById(`star-${s}`).className = s <= stars ? 'text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.8)]' : 'text-slate-600';
+        }
+        const quickNext = document.getElementById('btn-quick-next');
+        if (destroyedPct >= lvl.goalPct && !levelResultShown) {
+          quickNext.classList.remove('hidden');
+          quickNext.textContent = currentLevelIdx < CAMPAIGN_LEVELS.length - 1
+            ? `★ TARGET REACHED (${destroyedPct}%)! FINISH →`
+            : `★ TARGET REACHED (${destroyedPct}%)! FINISH!`;
+        } else {
+          quickNext.classList.add('hidden');
+        }
+      } else {
+        ptsEl.textContent = '∞ FREEPLAY';
+        for (let s = 1; s <= 3; s++) document.getElementById(`star-${s}`).className = 'text-amber-400';
+      }
+      updateWeaponBarUI();
     }
 
     document.getElementById('btn-osm-modal').addEventListener('click', () => {
@@ -3098,7 +3562,25 @@
       buildPreset('highstreet', (Math.random() * 999999) | 0);
     });
     document.getElementById('btn-detonate').addEventListener('click', detonateAllC4);
-    document.getElementById('btn-reset').addEventListener('click', () => buildPreset(document.getElementById('sel-preset').value));
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (gameMode === 'campaign') loadCampaignLevel(currentLevelIdx);
+      else buildPreset(document.getElementById('sel-preset').value);
+    });
+    document.getElementById('btn-levels-modal').addEventListener('click', () => {
+      renderLevelsGrid();
+      document.getElementById('levels-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-levels-close').addEventListener('click', () => {
+      document.getElementById('levels-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-freeplay-mode').addEventListener('click', () => {
+      document.getElementById('levels-modal').classList.add('hidden');
+      buildPreset('highstreet', 1337);
+      selectWeapon(2);
+    });
+    document.getElementById('btn-quick-next').addEventListener('click', () => showLevelResult(true));
+    document.getElementById('btn-res-retry').addEventListener('click', () => loadCampaignLevel(currentLevelIdx));
+    document.getElementById('btn-res-next').addEventListener('click', () => loadCampaignLevel(currentLevelIdx + 1));
     document.getElementById('sel-preset').addEventListener('change', (e) => buildPreset(e.target.value));
     document.getElementById('btn-clear-debris').addEventListener('click', () => { clearDebris(); updateHUDStats(); });
     document.getElementById('btn-mute').addEventListener('click', toggleMute);
@@ -3122,8 +3604,7 @@
     // =========================================================================
     // 11. MAIN SIMULATION LOOP
     // =========================================================================
-    buildPreset('highstreet', 1337);
-    selectWeapon(2);
+    loadCampaignLevel(0);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -3376,6 +3857,26 @@
 
       blastLight.intensity = blastLightLife > 0 ? (blastLightLife -= rawDt, Math.max(0, blastLight.intensity * 0.86)) : 0;
 
+      // Gently drift puffy cartoon clouds
+      for (const c of clouds) {
+        c.g.position.x += c.spd * rawDt;
+        if (c.g.position.x > 155) c.g.position.x = -155;
+      }
+
+      // Check campaign end-of-level settlement when out of ordnance
+      if (gameMode === 'campaign' && !levelResultShown && points < MIN_WEAPON_COST) {
+        const busy = projectiles.length > 0 || pendingExplosions.length > 0 || c4Charges.length > 0 || collapseDirty;
+        if (!busy) {
+          settleTimer += rawDt;
+          if (settleTimer >= 1.5) {
+            const lvl = CAMPAIGN_LEVELS[currentLevelIdx];
+            showLevelResult(getDestroyedPct() >= lvl.goalPct);
+          }
+        } else {
+          settleTimer = 0;
+        }
+      }
+
       updateChaseCam(rawDt);
 
       // Main viewport render
@@ -3392,6 +3893,8 @@
           const y = Math.round(vh - rect.bottom);
           const w = Math.round(rect.width);
           const h = Math.round(rect.height);
+          const prevBazVis = bazooka.visible;
+          const prevArcVis = arcLine.visible;
           bazooka.visible = false;
           arcLine.visible = false;
           renderer.setScissorTest(true);
@@ -3400,15 +3903,16 @@
           renderer.clearDepth();
           renderer.render(scene, chaseCam);
           renderer.setScissorTest(false);
-          bazooka.visible = true;
+          bazooka.visible = prevBazVis;
+          arcLine.visible = prevArcVis;
         }
       }
     }
 
     window.__sandbox = {
-      buildPreset, selectWeapon, fireWeapon, detonateAllC4, queueExplosion, teleportVantage, setArtilleryPower, importRealPlace,
+      buildPreset, loadCampaignLevel, selectWeapon, fireWeapon, detonateAllC4, queueExplosion, teleportVantage, setArtilleryPower, importRealPlace,
       setPlayer(x, y, z, yaw, pitch) { player.pos.set(x, y, z); player.smoothY = y; player.yaw = yaw; player.pitch = pitch; },
-      stats: () => ({ voxels: currentVoxels, initial: initialVoxels, debris: activeDebrisCount, projectiles: projectiles.length, place: currentPlaceLabel }),
+      stats: () => ({ level: currentLevelIdx + 1, mode: gameMode, points, destroyedPct: getDestroyedPct(), voxels: currentVoxels, initial: initialVoxels, debris: activeDebrisCount, projectiles: projectiles.length, place: currentPlaceLabel }),
     };
 
     window.onload = () => requestAnimationFrame(animate);
