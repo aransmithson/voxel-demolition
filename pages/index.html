@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Micro-Voxel High Street Demolition &amp; Artillery</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23b44b36'/><rect x='6' y='6' width='9' height='9' fill='%237dd3fc'/><rect x='17' y='6' width='9' height='9' fill='%237dd3fc'/><rect x='11' y='18' width='10' height='10' fill='%23f59e0b'/></svg>" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -15,8 +15,17 @@
       overflow: hidden; background: #0f172a;
       font-family: 'Inter', system-ui, sans-serif; color: #f8fafc;
     }
-    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; }
-    canvas { display: block; width: 100%; height: 100%; outline: none; cursor: crosshair; }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; outline: none; cursor: crosshair; touch-action: none; }
+    .touch-pad { touch-action: none; -webkit-tap-highlight-color: transparent; }
+    #weapon-bar::-webkit-scrollbar { display: none; }
+    #weapon-bar { scrollbar-width: none; }
+    @media (max-width: 768px) {
+      #pip-frame { width: 190px !important; height: 118px !important; top: 94px !important; bottom: auto !important; right: 10px !important; }
+      #status-badge { min-width: 175px !important; padding: 6px 9px !important; }
+      #top-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 56vw; }
+      #weapon-hint { display: none; }
+    }
     .mono { font-family: 'JetBrains Mono', monospace; }
 
     .glass {
@@ -89,7 +98,7 @@
   <div id="aim-readout" class="mono">ELV +0.0° · RNG 0.0m</div>
 
   <!-- Top-Left Status Badge -->
-  <div class="fixed top-3 left-3 z-20 glass rounded-xl px-3.5 py-2.5 flex flex-col gap-1.5 min-w-[268px]">
+  <div id="status-badge" class="fixed top-3 left-3 z-20 glass rounded-xl px-3.5 py-2.5 flex flex-col gap-1.5 min-w-[268px]">
     <div class="flex items-center justify-between gap-3">
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-sm bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.85)]"></span>
@@ -114,7 +123,7 @@
 
   <!-- Top-Right Quick Actions & Collapsible Inspector -->
   <div class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2">
-    <div class="flex items-center gap-1.5">
+    <div id="top-actions" class="flex items-center gap-1.5">
       <button id="btn-osm-modal" class="glass hover:bg-violet-500/25 border-violet-400/35 transition rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-violet-300 cursor-pointer">Real Place [O]</button>
       <button id="btn-vantage" class="glass hover:bg-emerald-500/20 border-emerald-400/25 transition rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 cursor-pointer">Artillery Range [V]</button>
       <button id="btn-new-town" class="glass hover:bg-sky-500/20 border-sky-400/25 transition rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-sky-300 cursor-pointer">New Town [H]</button>
@@ -140,10 +149,8 @@
       <div class="flex flex-col gap-1">
         <div class="flex justify-between text-[11px]">
           <span class="text-slate-300">Artillery Charge</span>
-          <span id="lbl-power" class="mono text-sky-300">34 m/s</span>
           <span id="lbl-power" class="mono text-sky-300">42 m/s</span>
         </div>
-        <input id="rng-power" type="range" min="16" max="68" step="1" value="34" class="w-full" />
         <input id="rng-power" type="range" min="20" max="90" step="1" value="42" class="w-full" />
       </div>
 
@@ -155,12 +162,13 @@
         <input id="rng-gravity" type="range" min="10" max="45" step="1" value="26" class="w-full" />
       </div>
 
-      <div class="flex items-center gap-1.5">
+      <div id="top-actions" class="flex items-center gap-1.5">
         <button id="btn-clear-debris" class="flex-1 bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 rounded-lg py-1.5 text-[11px] font-semibold text-slate-200 cursor-pointer">Clear Debris</button>
         <button id="btn-mute" class="flex-1 bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 rounded-lg py-1.5 text-[11px] font-semibold text-slate-200 cursor-pointer">Audio: ON [M]</button>
       </div>
 
       <button id="btn-fps-lock" class="w-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 rounded-lg py-1.5 text-[11px] font-semibold text-amber-300 cursor-pointer">Lock Mouse for FPS Aim [L]</button>
+      <button id="btn-touch-toggle" class="w-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 rounded-lg py-1.5 text-[11px] font-semibold text-sky-300 cursor-pointer">Touch Controls: AUTO</button>
 
       <hr class="border-white/10" />
 
@@ -209,12 +217,33 @@
     <div id="pip-dist" class="mono absolute bottom-2 right-2.5 text-[10px] bg-slate-950/70 px-1.5 py-0.5 rounded text-slate-200"></div>
   </div>
 
+  <!-- Mobile Dual-Thumb Touch Controls (auto-shown on touch devices) -->
+  <div id="mobile-controls" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Left Virtual Joystick (Walk / Sprint) -->
+    <div id="joy-zone" class="touch-pad pointer-events-auto fixed bottom-20 left-4 w-[118px] h-[118px] rounded-full glass border border-white/20 flex items-center justify-center">
+      <div class="w-10 h-10 rounded-full border border-white/15"></div>
+      <div id="joy-knob" class="absolute w-12 h-12 rounded-full bg-amber-400/80 border-2 border-white/70 shadow-[0_0_14px_rgba(245,158,11,0.65)] pointer-events-none" style="transform: translate(0px, 0px);"></div>
+    </div>
+
+    <!-- Right Action Cluster (Fire, Jump, Artillery Charge) -->
+    <div class="pointer-events-auto fixed bottom-20 right-4 flex flex-col items-end gap-2.5">
+      <div id="m-arty-row" class="flex items-center gap-2">
+        <button id="btn-m-chg-dn" class="touch-pad glass active:scale-95 w-11 h-11 rounded-full text-sky-300 font-extrabold text-base border border-sky-400/35 flex items-center justify-center">−</button>
+        <button id="btn-m-chg-up" class="touch-pad glass active:scale-95 w-11 h-11 rounded-full text-sky-300 font-extrabold text-base border border-sky-400/35 flex items-center justify-center">+</button>
+      </div>
+      <div class="flex items-end gap-2.5">
+        <button id="btn-m-jump" class="touch-pad glass active:scale-95 w-14 h-14 rounded-full text-emerald-300 font-bold text-[11px] border border-emerald-400/35 flex items-center justify-center">JUMP</button>
+        <button id="btn-m-fire" class="touch-pad active:scale-95 w-[76px] h-[76px] rounded-full bg-gradient-to-br from-amber-500 to-rose-600 text-white font-extrabold text-xs tracking-wider border-2 border-white/50 shadow-[0_6px_24px_rgba(244,63,94,0.55)] flex items-center justify-center">FIRE</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Bottom-Center Weapon Selector -->
-  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 max-w-[98vw]">
+  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 max-w-[96vw]">
     <div id="weapon-hint" class="glass rounded-lg px-3 py-1 text-[11px] text-slate-200">
       Artillery Howitzer — Manual elevation aim + ballistic arc · Scroll or [ / ] to adjust charge
     </div>
-    <div id="weapon-bar" class="glass rounded-2xl p-1.5 flex items-center gap-1 justify-center whitespace-nowrap">
+    <div id="weapon-bar" class="glass rounded-2xl p-1.5 flex items-center gap-1 justify-start sm:justify-center whitespace-nowrap overflow-x-auto max-w-[96vw]">
       <button data-wpn="0" class="wpn-btn px-2 py-1.5 rounded-xl text-[11px] font-bold transition text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer flex items-center gap-1">
         <span class="mono opacity-75">1</span> Bazooka
       </button>
@@ -1680,9 +1709,9 @@
         return;
       }
 
-      const f = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
-      const r = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
-      const sprint = keys['ShiftLeft'] || keys['ShiftRight'];
+      const f = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) + touchMoveY;
+      const r = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) + touchMoveX;
+      const sprint = keys['ShiftLeft'] || keys['ShiftRight'] || Math.hypot(touchMoveX, touchMoveY) > 0.85;
       const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
       let dx = -sy * f + cy * r, dz = -cy * f - sy * r;
       const len = Math.hypot(dx, dz); if (len > 1) { dx /= len; dz /= len; }
@@ -1693,9 +1722,10 @@
       player.vel.z += (dz * spd - player.vel.z) * Math.min(1, accel * dt);
       player.vel.y += gravityVal * dt;
 
-      if (keys['Space'] && player.onGround) {
+      if ((keys['Space'] || touchJump) && player.onGround) {
         player.vel.y = 7.4;
         player.onGround = false;
+        touchJump = false;
       }
 
       // Horizontal move with exact curb/rubble auto-step (no bounce!)
@@ -2562,13 +2592,38 @@
     // 10. MANUAL INPUT & HUD BINDINGS
     // =========================================================================
     let isLooking = false, isFPS = false, lastMX = 0, lastMY = 0;
+    let touchMoveX = 0, touchMoveY = 0, touchJump = false, touchFiring = false;
+    let lookTouchId = null, joyTouchId = null;
+    let isTouchUI = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches;
     const mouseNDC = new THREE.Vector2(0, 0);
     const raycaster = new THREE.Raycaster();
     const keys = {};
     const reticle = document.getElementById('reticle');
     const aimReadoutEl = document.getElementById('aim-readout');
+    const mobileControlsEl = document.getElementById('mobile-controls');
+
+    function syncTouchUI() {
+      mobileControlsEl.classList.toggle('hidden', !isTouchUI);
+      document.getElementById('btn-touch-toggle').textContent = `Touch Controls: ${isTouchUI ? 'ON' : 'OFF'}`;
+      if (isTouchUI) {
+        mouseNDC.set(0, 0);
+        reticle.style.left = '50%'; reticle.style.top = '50%';
+        aimReadoutEl.style.left = '50%'; aimReadoutEl.style.top = 'calc(50% + 22px)';
+      }
+      const mArty = document.getElementById('m-arty-row');
+      if (mArty) mArty.style.display = WEAPONS[selectedWeapon].type === 'artillery' ? 'flex' : 'none';
+    }
+    syncTouchUI();
 
     window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') {
+        if (e.pointerId === lookTouchId) {
+          player.yaw -= (e.clientX - lastMX) * 0.0055;
+          player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - (e.clientY - lastMY) * 0.005));
+          lastMX = e.clientX; lastMY = e.clientY;
+        }
+        return;
+      }
       if (isFPS && document.pointerLockElement === renderer.domElement) {
         player.yaw -= e.movementX * 0.0022;
         player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - e.movementY * 0.0022));
@@ -2577,6 +2632,7 @@
         aimReadoutEl.style.left = '50%'; aimReadoutEl.style.top = 'calc(50% + 22px)';
         return;
       }
+      if (isTouchUI) return;
       mouseNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
       mouseNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
       reticle.style.left = `${e.clientX}px`; reticle.style.top = `${e.clientY}px`;
@@ -2589,17 +2645,74 @@
     });
 
     renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') {
+        unlockAudio();
+        if (!isTouchUI) { isTouchUI = true; syncTouchUI(); }
+        if (lookTouchId === null) {
+          lookTouchId = e.pointerId;
+          lastMX = e.clientX; lastMY = e.clientY;
+        }
+        return;
+      }
       if (e.button === 2 || e.button === 1) {
         isLooking = true; lastMX = e.clientX; lastMY = e.clientY;
       } else if (e.button === 0) {
         fireWeapon();
       }
     });
-    window.addEventListener('pointerup', () => { isLooking = false; });
+    window.addEventListener('pointerup', (e) => {
+      if (e.pointerId === lookTouchId) lookTouchId = null;
+      isLooking = false;
+    });
+    window.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === lookTouchId) lookTouchId = null;
+    });
     renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 
+    // Virtual Joystick (multi-touch safe)
+    const joyZone = document.getElementById('joy-zone');
+    const joyKnob = document.getElementById('joy-knob');
+    const JOY_MAX = 42;
+    function updateJoy(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      let dx = clientX - (rect.left + rect.width * 0.5);
+      let dy = clientY - (rect.top + rect.height * 0.5);
+      const dist = Math.hypot(dx, dy);
+      if (dist > JOY_MAX) { dx = (dx / dist) * JOY_MAX; dy = (dy / dist) * JOY_MAX; }
+      joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      touchMoveX = dx / JOY_MAX;
+      touchMoveY = -dy / JOY_MAX;
+    }
+    joyZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation(); unlockAudio();
+      joyTouchId = e.pointerId;
+      joyZone.setPointerCapture?.(e.pointerId);
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyTouchId) return;
+      e.stopPropagation();
+      updateJoy(e.clientX, e.clientY);
+    });
+    const resetJoy = (e) => {
+      if (e.pointerId !== joyTouchId) return;
+      joyTouchId = null; touchMoveX = 0; touchMoveY = 0;
+      joyKnob.style.transform = 'translate(0px, 0px)';
+    };
+    joyZone.addEventListener('pointerup', resetJoy);
+    joyZone.addEventListener('pointercancel', resetJoy);
+
+    // Mobile Action Buttons
+    const mFireBtn = document.getElementById('btn-m-fire');
+    mFireBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); unlockAudio(); touchFiring = true; fireWeapon(); });
+    mFireBtn.addEventListener('pointerup', (e) => { e.stopPropagation(); touchFiring = false; });
+    mFireBtn.addEventListener('pointercancel', () => { touchFiring = false; });
+    document.getElementById('btn-m-jump').addEventListener('pointerdown', (e) => { e.stopPropagation(); touchJump = true; });
+    document.getElementById('btn-m-chg-dn').addEventListener('pointerdown', (e) => { e.stopPropagation(); setArtilleryPower(artilleryPower - 3); });
+    document.getElementById('btn-m-chg-up').addEventListener('pointerdown', (e) => { e.stopPropagation(); setArtilleryPower(artilleryPower + 3); });
+    document.getElementById('btn-touch-toggle').addEventListener('click', () => { isTouchUI = !isTouchUI; syncTouchUI(); });
+
     function setArtilleryPower(val) {
-      artilleryPower = Math.max(16, Math.min(68, Math.round(val)));
       artilleryPower = Math.max(20, Math.min(90, Math.round(val)));
       document.getElementById('rng-power').value = artilleryPower;
       document.getElementById('lbl-power').textContent = `${artilleryPower} m/s`;
@@ -2655,6 +2768,8 @@
       } else {
         bazooka.position.set(0.30, -0.25, -0.56);
       }
+      const mArty = document.getElementById('m-arty-row');
+      if (mArty) mArty.style.display = WEAPONS[idx].type === 'artillery' ? 'flex' : 'none';
       document.getElementById('weapon-hint').textContent = idx === 2
         ? 'Fixed Artillery Emplacement — Manual elevation + live arc · Scroll or [ / ] to adjust charge'
         : WEAPONS[idx].hint;
@@ -2754,6 +2869,7 @@
 
       // Grounded player movement
       updatePlayer(rawDt);
+      if (touchFiring && reloadTimer <= 0) fireWeapon();
 
       // Camera shake
       if (cameraShake > 0.002) {
